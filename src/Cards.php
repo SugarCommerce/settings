@@ -201,8 +201,11 @@ final class Cards {
 	 *
 	 * Core's "Settings saved." is the only thing withheld. A refused field,
 	 * an import, a reset and anything another plugin registered are printed
-	 * exactly as settings_errors() prints them -- the same ids and classes,
-	 * so core's script still makes them dismissible.
+	 * exactly as settings_errors() prints them: through wp_admin_notice(),
+	 * with the arguments it passes. So the ids and classes are core's, core's
+	 * script still makes them dismissible, and the wp_admin_notice_args and
+	 * wp_admin_notice_markup filters reach them as they reach the notices
+	 * core prints itself.
 	 *
 	 * @return bool Whether the save stored everything it was given.
 	 */
@@ -212,22 +215,39 @@ final class Cards {
 
 		foreach ( (array) get_settings_errors() as $error ) {
 			$code = (string) ( $error['code'] ?? '' );
-			$type = (string) ( $error['type'] ?? 'error' );
+			$type = trim( (string) ( $error['type'] ?? 'error' ) );
 
-			if ( 'settings_updated' === $code && in_array( $type, [ 'success', 'updated' ], true ) ) {
+			// core's own rename, from the days before notice-*.
+			if ( 'updated' === $type ) {
+				$type = 'success';
+			}
+
+			if ( 'settings_updated' === $code && 'success' === $type ) {
 				$saved = true;
 
 				continue;
 			}
 
-			$other = true;
+			$other   = true;
+			$classes = [ 'settings-error' ];
 
-			printf(
-				'<div id="setting-error-%1$s" class="notice notice-%2$s settings-error is-dismissible"><p><strong>%3$s</strong></p></div>',
-				esc_attr( $code ),
-				// core's own two renames, from the days before notice-*.
-				esc_attr( 'updated' === $type ? 'success' : $type ),
-				wp_kses_post( (string) ( $error['message'] ?? '' ) )
+			// As settings_errors(): a type core has no notice class for is
+			// kept as classes of its own rather than made into notice-{type}.
+			if ( ! in_array( $type, [ 'error', 'success', 'warning', 'info' ], true ) ) {
+				$classes = array_merge( $classes, explode( ' ', $type ) );
+				$type    = '';
+			}
+
+			wp_admin_notice(
+				'<strong>' . (string) ( $error['message'] ?? '' ) . '</strong>',
+				[
+					'type'               => $type,
+					'code'               => $code,
+					'id'                 => 'setting-error-' . $code,
+					'paragraph_wrap'     => true,
+					'dismissible'        => true,
+					'additional_classes' => $classes,
+				]
 			);
 		}
 

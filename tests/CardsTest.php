@@ -302,7 +302,7 @@ final class CardsTest extends TestCase {
 
 		// Said at the top as well, with core's own markup, and not
 		// contradicted by the bar.
-		$this->assertStringContainsString( 'id="setting-error-contact" class="notice notice-error settings-error is-dismissible"', $html );
+		$this->assertStringContainsString( '<div id="setting-error-contact" class="notice notice-error is-dismissible settings-error"><p><strong>Contact must be an email address.</strong></p></div>', $html );
 		$this->assertStringNotContainsString( '>Saved<', $html );
 		$this->assertStringNotContainsString( 'Saved</span>', $html );
 		$this->assertStringNotContainsString( self::saved_mark(), $html );
@@ -358,8 +358,33 @@ final class CardsTest extends TestCase {
 
 		$html = $this->render( $page );
 
-		$this->assertStringContainsString( 'id="setting-error-imported" class="notice notice-success settings-error is-dismissible"', $html );
-		$this->assertStringContainsString( 'Settings imported.', $html );
+		$this->assertStringContainsString( '<div id="setting-error-imported" class="notice notice-success is-dismissible settings-error"><p><strong>Settings imported.</strong></p></div>', $html );
+	}
+
+	/**
+	 * The notices are core's, through wp_admin_notice(): its rename of
+	 * "updated", its handling of a type it has no class for, and the
+	 * filters a plugin puts on every admin notice.
+	 */
+	public function test_notices_go_through_cores_admin_notice(): void {
+		$page = $this->page();
+
+		add_settings_error( 'sf_demo', 'reset', 'Settings reset.', 'updated' );
+		add_settings_error( 'sf_demo', 'legacy', 'Old style.', 'notice-alt custom' );
+
+		add_filter(
+			'wp_admin_notice_args',
+			static function ( array $args ): array {
+				$args['attributes']['data-seen'] = 'yes';
+
+				return $args;
+			}
+		);
+
+		$html = $this->render( $page );
+
+		$this->assertStringContainsString( '<div data-seen="yes" id="setting-error-reset" class="notice notice-success is-dismissible settings-error"><p><strong>Settings reset.</strong></p></div>', $html );
+		$this->assertStringContainsString( '<div data-seen="yes" id="setting-error-legacy" class="notice is-dismissible settings-error notice-alt custom"><p><strong>Old style.</strong></p></div>', $html );
 	}
 
 	/**

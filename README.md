@@ -158,7 +158,7 @@ meta and a setting draw the line in the same place:
 ```php
 $options = Page::options( 'my_plugin' );
 
-$options->is_on( 'enable_feature' );        // A toggle or checkbox.
+$options->is_on( 'enable_feature' );        // A toggle or checkbox: true only for a clear yes.
 $options->includes( 'features', 'export' ); // One choice in a checkbox group.
 $options->list( 'notify' );                 // Tags or a multiple select, as strings.
 $options->ids( 'featured' );                // A relational field, as ids.
@@ -168,6 +168,10 @@ $options->page_id( 'checkout_page' );       // The page a setting points at,
 $options->page_url( 'checkout_page' );      // its address,
 $options->is_page( 'checkout_page' );       // and whether this request is for it.
 ```
+
+`is_on()` is true for true, 1, or `"1"`, `"true"`, `"yes"`, `"y"`, `"on"` or
+`"t"` in any case, and false for anything else -- `"false"`, `"0"` and
+`"banana"` alike: the one rule of sugarcommerce/text's `Booleans::truthy()`.
 
 A `license` field and an `email_editor` field have readers of their own:
 

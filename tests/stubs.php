@@ -442,3 +442,93 @@ if ( ! function_exists( 'size_format' ) ) {
 if ( ! defined( 'MB_IN_BYTES' ) ) {
 	define( 'MB_IN_BYTES', 1024 * 1024 );
 }
+
+/*
+ * Ahead of the kit's, which strips a <div>: core's post kses keeps one, with
+ * its id and class, and an admin notice is a <div>.
+ */
+if ( ! function_exists( 'wp_kses_post' ) ) {
+	function wp_kses_post( $text ) {
+		return strip_tags( (string) $text, '<a><div><p><strong><em><br><ul><ol><li><code>' );
+	}
+}
+
+/*
+ * Core's admin notice, giving the markup WordPress 7.2 gives: its tag
+ * processor adds the id and any attributes in name order ahead of the class,
+ * and the classes in the order asked for. Checked against core's own output.
+ * Both filters run, as core runs them.
+ */
+if ( ! function_exists( 'wp_get_admin_notice' ) ) {
+	function wp_get_admin_notice( $message, $args = array() ) {
+		$args = array_merge(
+			array(
+				'type'               => '',
+				'dismissible'        => false,
+				'id'                 => '',
+				'additional_classes' => array(),
+				'attributes'         => array(),
+				'paragraph_wrap'     => true,
+			),
+			(array) $args
+		);
+		$args = apply_filters( 'wp_admin_notice_args', $args, $message );
+
+		$classes    = array( 'notice' );
+		$attributes = array();
+
+		if ( is_string( $args['id'] ) && '' !== trim( $args['id'] ) ) {
+			$attributes['id'] = trim( $args['id'] );
+		}
+
+		if ( is_string( $args['type'] ) && '' !== trim( $args['type'] ) ) {
+			$classes[] = 'notice-' . trim( $args['type'] );
+		}
+
+		if ( true === $args['dismissible'] ) {
+			$classes[] = 'is-dismissible';
+		}
+
+		if ( is_array( $args['additional_classes'] ) ) {
+			foreach ( $args['additional_classes'] as $class_name ) {
+				$classes[] = $class_name;
+			}
+		}
+
+		if ( is_array( $args['attributes'] ) ) {
+			foreach ( $args['attributes'] as $name => $value ) {
+				if ( is_int( $name ) ) {
+					$attributes[ $value ] = true;
+				} elseif ( true === $value ) {
+					$attributes[ $name ] = true;
+				} elseif ( false !== $value ) {
+					$attributes[ $name ] = trim( (string) $value );
+				}
+			}
+		}
+
+		// The tag processor writes the attributes it adds in name order,
+		// ahead of the class it started with.
+		ksort( $attributes );
+
+		$markup = '<div';
+
+		foreach ( $attributes as $name => $value ) {
+			$markup .= true === $value ? ' ' . $name : ' ' . $name . '="' . esc_attr( $value ) . '"';
+		}
+
+		$wrap    = false !== $args['paragraph_wrap'];
+		$markup .= ' class="' . implode( ' ', array_unique( $classes ) ) . '">' . ( $wrap ? '<p>' : '' ) . $message . ( $wrap ? '</p>' : '' ) . '</div>';
+
+		return apply_filters( 'wp_admin_notice_markup', $markup, $message, $args );
+	}
+}
+
+// As core's: the action, then the markup through post kses.
+if ( ! function_exists( 'wp_admin_notice' ) ) {
+	function wp_admin_notice( $message, $args = [] ) {
+		do_action( 'wp_admin_notice', $message, $args );
+
+		echo wp_kses_post( wp_get_admin_notice( $message, $args ) );
+	}
+}
