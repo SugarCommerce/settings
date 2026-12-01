@@ -49,13 +49,13 @@ trait Tools {
 		if ( $this->config['export_import'] ) {
 			$tools .= $this->tool(
 				__( 'Export', 'sugarcommerce' ),
-				__( 'Download this page\'s settings as a JSON file. Encrypted values are left out — they cannot be read on another site.', 'sugarcommerce' ),
+				__( 'Save these settings to a file, to copy them to another site or keep as a backup. Passwords and keys are not included.', 'sugarcommerce' ),
 				$this->action_form( 'export', __( 'Export settings', 'sugarcommerce' ), 'button' )
 			);
 
 			$tools .= $this->tool(
 				__( 'Import', 'sugarcommerce' ),
-				__( 'Read a settings file back. Every value is sanitized by its own field, and anything that is not a field on this page is ignored.', 'sugarcommerce' ),
+				__( 'Load settings from a file you exported. Only the settings on this page are changed.', 'sugarcommerce' ),
 				$this->import_form()
 			);
 		}
@@ -63,7 +63,7 @@ trait Tools {
 		if ( $this->config['reset_button'] ) {
 			$tools .= $this->tool(
 				__( 'Reset', 'sugarcommerce' ),
-				__( 'Restore every setting on the tab you are viewing to its default.', 'sugarcommerce' ),
+				__( 'Put every setting on this tab back to how it started.', 'sugarcommerce' ),
 				$this->action_form(
 					'reset',
 					__( 'Reset this tab', 'sugarcommerce' ),
