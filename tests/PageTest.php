@@ -233,6 +233,90 @@ final class PageTest extends TestCase {
 	}
 
 	/**
+	 * A hidden field asked to keep its value keeps it through a form
+	 * submission and through a whole-value write -- what any helper that
+	 * updates one setting makes -- and nothing written for it while hidden
+	 * changes it.
+	 */
+	public function test_a_hidden_field_that_keeps_its_value_survives_every_kind_of_write(): void {
+		$page = $this->page(
+			[
+				'fields' => [
+					'flag' => [
+						'type' => 'checkbox',
+						'tab'  => 'one',
+					],
+					'key'  => [
+						'type'             => 'text',
+						'tab'              => 'one',
+						'show_when'        => [ 'flag' => 1 ],
+						'keep_when_hidden' => true,
+					],
+				],
+			]
+		);
+
+		$this->submit(
+			$page,
+			'one',
+			[
+				'flag' => '1',
+				'key'  => 'k-1',
+			]
+		);
+
+		$this->submit( $page, 'one', [ 'key' => 'forged' ] );
+
+		$this->assertSame( 'k-1', $page->get_value( 'key' ), 'Kept through a submission that hides it.' );
+
+		$_POST = [];
+		update_option( 'sf_demo', array_merge( $page->get_values(), [ 'key' => 'forged' ] ) );
+
+		$this->assertSame( 'k-1', $page->get_value( 'key' ), 'Kept through a whole-value write, and not changed by it.' );
+
+		update_option( 'sf_demo', array_merge( $page->get_values(), [ 'flag' => '1', 'key' => 'k-2' ] ) );
+
+		$this->assertSame( 'k-2', $page->get_value( 'key' ), 'Shown, it is written as any field is.' );
+	}
+
+	/**
+	 * A shown field asked to keep its value while hidden is written as any
+	 * field is: a password a whole-value write empties is emptied.
+	 */
+	public function test_a_shown_field_that_keeps_its_value_when_hidden_is_written_as_usual(): void {
+		$page = $this->page(
+			[
+				'fields' => [
+					'flag'   => [
+						'type' => 'checkbox',
+						'tab'  => 'one',
+					],
+					'secret' => [
+						'type'             => 'password',
+						'tab'              => 'one',
+						'show_when'        => [ 'flag' => 1 ],
+						'keep_when_hidden' => true,
+					],
+				],
+			]
+		);
+
+		$this->submit(
+			$page,
+			'one',
+			[
+				'flag'   => '1',
+				'secret' => 's-1',
+			]
+		);
+
+		$_POST = [];
+		update_option( 'sf_demo', array_merge( $page->get_values(), [ 'secret' => '' ] ) );
+
+		$this->assertNull( $page->get_value( 'secret' ) );
+	}
+
+	/**
 	 * A key that is not a field on this page cannot be written through it.
 	 */
 	public function test_a_key_that_is_not_a_field_is_not_stored(): void {

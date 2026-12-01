@@ -12,6 +12,7 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\Settings\Traits\Page;
 
+use SugarCommerce\Fields\Conditions;
 use SugarCommerce\Fields\Context\ArrayContext;
 use SugarCommerce\Fields\FieldSet;
 
@@ -90,7 +91,7 @@ trait Saving {
 		$tab = isset( $_POST[ $this->tab_input() ] ) ? sanitize_key( wp_unslash( $_POST[ $this->tab_input() ] ) ) : '';
 		$tab = isset( $this->tabs[ $tab ] ) ? $tab : '';
 
-		$collector = new ArrayContext( $this->seed( $tab ) );
+		$collector = new ArrayContext( $this->seed( $tab, $input ) );
 
 		$set = new FieldSet(
 			$this->fields_governed_by( $tab, $input ),
@@ -207,21 +208,35 @@ trait Saving {
 	/**
 	 * The values a sanitize pass starts from.
 	 *
-	 * @param string $tab The tab being saved, or empty for a whole-value write.
+	 * @param string               $tab   The tab being saved, or empty for a whole-value write.
+	 * @param array<string, mixed> $input The values being sanitized.
 	 *
 	 * @return array<string, mixed>
 	 */
-	private function seed( string $tab ): array {
+	private function seed( string $tab, array $input = [] ): array {
 		$stored = $this->options->values();
 
 		if ( '' !== $tab ) {
 			return $stored;
 		}
 
-		// A whole-value write governs every field, so no field carries over.
-		// Keys the option holds that are not fields do: another plugin's
-		// filter may have put them there and this is not the place to drop
-		// them.
-		return array_diff_key( $stored, $this->fields );
+		// A field this write hides with its `show_when`, and that is asked
+		// to keep what it holds (`keep_when_hidden`), is left untouched by
+		// the field set, so what it holds has to be here to be kept: a
+		// whole-value write -- any helper's update of one setting --
+		// otherwise dropped the keys of every service but the chosen one.
+		// A field the write shows is written as it always was.
+		$kept = array_filter(
+			array_intersect_key( $this->fields, $input ),
+			static fn( $field ): bool => is_array( $field )
+				&& ! empty( $field['keep_when_hidden'] )
+				&& ! Conditions::from( $field['show_when'] ?? $field['depends'] ?? [] )->are_met( $input )
+		);
+
+		// Otherwise a whole-value write governs every field, so no field
+		// carries over. Keys the option holds that are not fields do:
+		// another plugin's filter may have put them there and this is not
+		// the place to drop them.
+		return array_diff_key( $stored, $this->fields ) + array_intersect_key( $stored, $kept );
 	}
 }
