@@ -122,12 +122,14 @@ trait Tools {
 			'<form method="post" action="%s"%s>%s' .
 			'<input type="hidden" name="action" value="%s" />' .
 			'<input type="hidden" name="tab" value="%s" />' .
+			'<input type="hidden" name="subpage" value="%s" />' .
 			'<button type="submit" class="%s">%s</button></form>',
 			esc_url( admin_url( 'admin-post.php' ) ),
 			'' === $confirm ? '' : sprintf( ' onsubmit="return confirm(%s)"', esc_attr( (string) wp_json_encode( $confirm ) ) ),
 			wp_nonce_field( $this->action_slug( $action ), '_wpnonce', false, false ),
 			esc_attr( $this->action_slug( $action ) ),
 			esc_attr( $this->current_tab() ),
+			esc_attr( $this->current_subpage( $this->current_tab() ) ),
 			esc_attr( $classes ),
 			esc_html( $label )
 		);
@@ -306,9 +308,15 @@ trait Tools {
 		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : '';
 		$tab = isset( $this->tabs[ $tab ] ) ? $tab : '';
 
+		// The subpage the button was pressed on, and only its fields; none
+		// named, the whole tab.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in authorize().
+		$subpage = isset( $_POST['subpage'] ) ? sanitize_key( wp_unslash( $_POST['subpage'] ) ) : null;
+		$subpage = null === $subpage || isset( $this->subpages[ $tab ][ $subpage ] ) ? $subpage : '';
+
 		$values = $this->options->values();
 
-		foreach ( array_keys( '' === $tab ? $this->fields : $this->fields_for_tab( $tab ) ) as $key ) {
+		foreach ( array_keys( '' === $tab ? $this->fields : $this->fields_for_tab( $tab, $subpage ) ) as $key ) {
 			unset( $values[ (string) $key ] );
 		}
 
@@ -355,9 +363,15 @@ trait Tools {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in authorize().
 		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : '';
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in authorize().
+		$subpage = isset( $_POST['subpage'] ) ? sanitize_key( wp_unslash( $_POST['subpage'] ) ) : '';
+
 		wp_safe_redirect(
 			$this->page_url(
-				[ 'tab' => $tab ]
+				[
+					'tab'                                 => $tab,
+					(string) $this->config['subpage_arg'] => isset( $this->subpages[ $tab ][ $subpage ] ) ? $subpage : '',
+				]
 			)
 		);
 

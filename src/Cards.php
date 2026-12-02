@@ -344,6 +344,21 @@ final class Cards {
 	 * @return string
 	 */
 	private static function status( mixed $status ): string {
+		return self::status_pill( $status );
+	}
+
+	/**
+	 * A state as the pill a card's title has: for a subpage's title, or
+	 * anything else on the page that says how something stands.
+	 *
+	 * @param mixed $status A label, an array of `label` and `tone`, or a
+	 *                      closure returning either.
+	 *
+	 * @return string Safe markup; empty for no state.
+	 * @internal
+	 * @since 1.0.0
+	 */
+	public static function status_pill( mixed $status ): string {
 		if ( $status instanceof \Closure ) {
 			$status = $status();
 		}

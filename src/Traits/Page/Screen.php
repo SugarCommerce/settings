@@ -152,6 +152,8 @@ trait Screen {
 			return;
 		}
 
-		( new Assets() )->enqueue( $this->set( $this->current_tab() )->dependencies() );
+		$tab = $this->current_tab();
+
+		( new Assets() )->enqueue( $this->set( $tab, $this->current_subpage( $tab ) )->dependencies() );
 	}
 }

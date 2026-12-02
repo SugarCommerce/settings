@@ -91,10 +91,17 @@ trait Saving {
 		$tab = isset( $_POST[ $this->tab_input() ] ) ? sanitize_key( wp_unslash( $_POST[ $this->tab_input() ] ) ) : '';
 		$tab = isset( $this->tabs[ $tab ] ) ? $tab : '';
 
+		// And within it one subpage ('' for the tab itself), whose fields
+		// alone it carries. A submission that names none is the whole
+		// tab's, as a form drawn before there were subpages was.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- as above.
+		$subpage = isset( $_POST[ $this->subpage_input() ] ) ? sanitize_key( wp_unslash( $_POST[ $this->subpage_input() ] ) ) : null;
+		$subpage = null === $subpage || isset( $this->subpages[ $tab ][ $subpage ] ) ? $subpage : '';
+
 		$collector = new ArrayContext( $this->seed( $tab, $input ) );
 
 		$set = new FieldSet(
-			$this->fields_governed_by( $tab, $input ),
+			$this->fields_governed_by( $tab, $input, $subpage ),
 			$this->decorate( $collector ),
 			(string) $this->config['option_name']
 		);
@@ -191,15 +198,21 @@ trait Saving {
 	 * treating absence as "off" there wrote a 0 for every checkbox and number
 	 * field on the page on any write from a cron job or a helper.
 	 *
-	 * @param string               $tab   The tab being saved, or empty for a
-	 *                                    whole-value write.
-	 * @param array<string, mixed> $input The values being sanitized.
+	 * A subpage's submission governs that subpage's fields, and the tab's
+	 * own submission the tab's: each is a form of its own, and a field on
+	 * the other is not on the screen it came from.
+	 *
+	 * @param string               $tab     The tab being saved, or empty for a
+	 *                                      whole-value write.
+	 * @param array<string, mixed> $input   The values being sanitized.
+	 * @param string|null          $subpage The subpage being saved ('' for the
+	 *                                      tab itself), or null for all of it.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private function fields_governed_by( string $tab, array $input ): array {
+	private function fields_governed_by( string $tab, array $input, ?string $subpage = null ): array {
 		if ( '' !== $tab ) {
-			return $this->fields_for_tab( $tab );
+			return $this->fields_for_tab( $tab, $subpage );
 		}
 
 		return array_intersect_key( $this->fields, $input );

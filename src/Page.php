@@ -96,6 +96,13 @@ final class Page {
 	private array $sections;
 
 	/**
+	 * Each tab's subpages, keyed by tab and then by slug.
+	 *
+	 * @var array<string, array<string, array<string, mixed>>>
+	 */
+	private array $subpages;
+
+	/**
 	 * Where values are read from, for rendering and for get_value().
 	 *
 	 * @var Context
@@ -137,6 +144,7 @@ final class Page {
 		$this->fields   = (array) ( $config['fields'] ?? [] );
 		$this->tabs     = $this->parse_tabs( (array) ( $config['tabs'] ?? [] ) );
 		$this->sections = (array) ( $config['sections'] ?? [] );
+		$this->subpages = $this->parse_subpages( $this->tabs );
 		$this->fields   = $this->apply_section_badges( $this->fields );
 
 		$this->options = new OptionContext( (string) $this->config['option_name'] );
@@ -270,6 +278,11 @@ final class Page {
 				// the tabs as a card of links beside the cards -- see
 				// Sidebar. Read only when the appearance is `modern`.
 				'layout'          => 'tabs',
+
+				// The query argument that names a tab's subpage:
+				// `&tab=payments&section=stripe`, as WooCommerce names its
+				// own. See parse_subpages().
+				'subpage_arg'     => 'section',
 			],
 			$config
 		);
@@ -304,15 +317,79 @@ final class Page {
 	}
 
 	/**
-	 * The field set for one tab.
+	 * Each tab's subpages.
 	 *
-	 * @param string $tab Restrict to one tab, or empty for every field.
+	 * A tab may have pages of its own under it -- Payments, then a page for
+	 * each payment gateway -- reached from the tab with
+	 * `&{subpage_arg}={slug}` and drawn with a link back to it. A tab names
+	 * them under `subpages`, slug => a title or an array of `title`,
+	 * `description`, `status` (as a card's: a label, `label` and `tone`, or
+	 * a closure returning either) and `notices` (a list of `message` and
+	 * `type`, or a closure returning one). A section joins one with
+	 * `'subpage' => slug`, and its fields with it. A section that names
+	 * none, or one its tab does not have, is on the tab itself.
+	 *
+	 * @param array<string, array<string, mixed>> $tabs Parsed tabs.
+	 *
+	 * @return array<string, array<string, array<string, mixed>>>
+	 */
+	private function parse_subpages( array $tabs ): array {
+		$parsed = [];
+
+		foreach ( $tabs as $tab => $config ) {
+			foreach ( (array) ( $config['subpages'] ?? [] ) as $slug => $subpage ) {
+				$slug = sanitize_key( (string) $slug );
+
+				if ( '' === $slug ) {
+					continue;
+				}
+
+				$parsed[ (string) $tab ][ $slug ] = is_string( $subpage )
+					? [ 'title' => $subpage ]
+					: array_merge( [ 'title' => ucfirst( $slug ) ], (array) $subpage );
+			}
+		}
+
+		return $parsed;
+	}
+
+	/**
+	 * A tab's subpages, by slug.
+	 *
+	 * @param string $tab Tab slug.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public function get_subpages( string $tab ): array {
+		return $this->subpages[ $tab ] ?? [];
+	}
+
+	/**
+	 * The subpage a section is on, within a tab: '' for the tab itself.
+	 *
+	 * @param string $section Section slug.
+	 * @param string $tab     Tab slug.
+	 *
+	 * @return string
+	 */
+	private function section_subpage( string $section, string $tab ): string {
+		$subpage = sanitize_key( (string) ( $this->sections[ $section ]['subpage'] ?? '' ) );
+
+		return isset( $this->subpages[ $tab ][ $subpage ] ) ? $subpage : '';
+	}
+
+	/**
+	 * The field set for one tab, or one of its pages.
+	 *
+	 * @param string      $tab     Restrict to one tab, or empty for every field.
+	 * @param string|null $subpage Restrict to one of its pages ('' for the
+	 *                             tab itself), or null for all of them.
 	 *
 	 * @return FieldSet
 	 */
-	private function set( string $tab = '' ): FieldSet {
-		return $this->sets[ $tab ] ??= new FieldSet(
-			'' === $tab ? $this->fields : $this->fields_for_tab( $tab ),
+	private function set( string $tab = '', ?string $subpage = null ): FieldSet {
+		return $this->sets[ $tab . '|' . ( $subpage ?? '*' ) ] ??= new FieldSet(
+			'' === $tab ? $this->fields : $this->fields_for_tab( $tab, $subpage ),
 			$this->context,
 			(string) $this->config['option_name']
 		);
@@ -322,22 +399,33 @@ final class Page {
 	 * The fields belonging to one tab.
 	 *
 	 * A field with no tab of its own belongs to the first, so a page that
-	 * grows tabs later does not lose the fields it already had.
+	 * grows tabs later does not lose the fields it already had. A field is
+	 * on the subpage its section is on.
 	 *
-	 * @param string $tab Tab slug.
+	 * @param string      $tab     Tab slug.
+	 * @param string|null $subpage One of the tab's pages ('' for the tab
+	 *                             itself), or null for the whole tab.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
-	private function fields_for_tab( string $tab ): array {
+	private function fields_for_tab( string $tab, ?string $subpage = null ): array {
 		if ( [] === $this->tabs ) {
 			return $this->fields;
 		}
 
-		$first = (string) array_key_first( $this->tabs );
-
-		return array_filter(
+		$first  = (string) array_key_first( $this->tabs );
+		$fields = array_filter(
 			$this->fields,
 			static fn( $field ) => (string) ( $field['tab'] ?? $first ) === $tab
+		);
+
+		if ( null === $subpage ) {
+			return $fields;
+		}
+
+		return array_filter(
+			$fields,
+			fn( $field ) => $this->section_subpage( (string) ( $field['section'] ?? '' ), $tab ) === $subpage
 		);
 	}
 
@@ -353,6 +441,32 @@ final class Page {
 		$requested = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 
 		return isset( $this->tabs[ $requested ] ) ? $requested : (string) array_key_first( $this->tabs );
+	}
+
+	/**
+	 * The subpage of a tab being viewed: '' for the tab itself.
+	 *
+	 * @param string $tab The tab being viewed.
+	 *
+	 * @return string
+	 */
+	private function current_subpage( string $tab ): string {
+		$arg = (string) $this->config['subpage_arg'];
+
+		// A view, like the tab.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$requested = isset( $_GET[ $arg ] ) ? sanitize_key( wp_unslash( $_GET[ $arg ] ) ) : '';
+
+		return isset( $this->subpages[ $tab ][ $requested ] ) ? $requested : '';
+	}
+
+	/**
+	 * The name of the hidden input carrying the submitted subpage.
+	 *
+	 * @return string
+	 */
+	private function subpage_input(): string {
+		return sanitize_key( $this->id . '_subpage' );
 	}
 
 	/**
@@ -391,6 +505,26 @@ final class Page {
 		return add_query_arg(
 			array_merge( [ 'page' => (string) $this->config['menu_slug'] ], array_filter( $args ) ),
 			admin_url( $base )
+		);
+	}
+
+	/**
+	 * The address of a tab, or of one of its subpages.
+	 *
+	 * For a link from elsewhere in the admin to the place a setting is
+	 * changed: `url( 'payments', 'stripe' )`.
+	 *
+	 * @param string $tab     Tab slug; empty for the first.
+	 * @param string $subpage One of its pages; empty for the tab itself.
+	 *
+	 * @return string
+	 */
+	public function url( string $tab = '', string $subpage = '' ): string {
+		return $this->page_url(
+			[
+				'tab'                                => $tab,
+				(string) $this->config['subpage_arg'] => '' !== $tab ? $subpage : '',
+			]
 		);
 	}
 

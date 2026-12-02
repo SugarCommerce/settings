@@ -22,6 +22,7 @@ use SugarCommerce\Fields\Support\Tooltip;
 use SugarCommerce\Fields\Utils\Runtime as FieldsRuntime;
 use SugarCommerce\Settings\Cards;
 use SugarCommerce\Settings\Sidebar;
+use SugarCommerce\Settings\Subpage;
 
 /**
  * Drawing the page: tabs, the form, sections and cards, rows and their refusals.
@@ -40,10 +41,11 @@ trait Rendering {
 			wp_die( esc_html__( 'You are not allowed to view this page.', 'sugarcommerce' ) );
 		}
 
-		$tab = $this->current_tab();
+		$tab     = $this->current_tab();
+		$subpage = $this->current_subpage( $tab );
 
 		if ( $this->has_sidebar() ) {
-			$this->render_sidebar_page( $tab );
+			$this->render_sidebar_page( $tab, $subpage );
 
 			return;
 		}
@@ -93,7 +95,7 @@ trait Rendering {
 			settings_errors();
 		}
 
-		$this->render_form( $tab, $saved );
+		$this->render_form( $tab, $saved, $subpage );
 
 		echo '</div>';
 	}
@@ -105,11 +107,12 @@ trait Rendering {
 	 * moves admin notices to, this page's own notices, and then the tabs
 	 * and the form side by side.
 	 *
-	 * @param string $tab The tab being shown.
+	 * @param string $tab     The tab being shown.
+	 * @param string $subpage The subpage of it being shown, or ''.
 	 *
 	 * @return void
 	 */
-	private function render_sidebar_page( string $tab ): void {
+	private function render_sidebar_page( string $tab, string $subpage = '' ): void {
 		$title = (string) ( '' !== (string) $this->config['header_title'] ? $this->config['header_title'] : $this->config['page_title'] );
 
 		echo '<div class="wrap field-kit__settings field-kit__settings--modern field-kit__settings--sidebar"' . FieldsRuntime::stamp() . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- stamp() escapes.
@@ -133,7 +136,7 @@ trait Rendering {
 
 		echo '<div class="field-kit__settings-main">';
 
-		$this->render_form( $tab, $saved );
+		$this->render_form( $tab, $saved, $subpage );
 
 		echo '</div></div></div>';
 	}
@@ -141,13 +144,18 @@ trait Rendering {
 	/**
 	 * The form: one tab's sections and the button that saves them.
 	 *
-	 * @param string $tab   The tab being shown.
-	 * @param bool   $saved Whether this load follows a save that stored
-	 *                      everything, for the bar on a modern page.
+	 * A subpage's form carries which it is, so its save governs its own
+	 * fields and no others; the referer settings_fields() writes has the
+	 * subpage in it, so the save comes back to it.
+	 *
+	 * @param string $tab     The tab being shown.
+	 * @param bool   $saved   Whether this load follows a save that stored
+	 *                        everything, for the bar on a modern page.
+	 * @param string $subpage The subpage of it being shown, or ''.
 	 *
 	 * @return void
 	 */
-	private function render_form( string $tab, bool $saved ): void {
+	private function render_form( string $tab, bool $saved, string $subpage = '' ): void {
 		printf( '<form method="post" action="%s">', esc_url( admin_url( 'options.php' ) ) );
 
 		// Emits option_page, action and the nonce — and, through
@@ -161,12 +169,24 @@ trait Rendering {
 			esc_attr( $tab )
 		);
 
-		$this->render_sections( $tab, $this->field_errors() );
+		// Always sent, '' for the tab itself: a form that names no subpage
+		// at all is read as the whole tab's (Saving::sanitize()).
+		printf(
+			'<input type="hidden" name="%s" value="%s" />',
+			esc_attr( $this->subpage_input() ),
+			esc_attr( $subpage )
+		);
+
+		if ( '' !== $subpage ) {
+			echo $this->subpage_header( $tab, $subpage ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped as it is built.
+		}
+
+		$this->render_sections( $tab, $this->field_errors(), $subpage );
 
 		// A button over a tab with nothing it could save -- previews, a log,
 		// figures to read -- says there is something to save, and on a
 		// modern page it is a bar floating over the content as well.
-		if ( $this->config['submit_button'] && self::saves( $this->set( $tab ) ) ) {
+		if ( $this->config['submit_button'] && self::saves( $this->set( $tab, $subpage ) ) ) {
 			if ( $this->is_modern() ) {
 				echo Cards::save_bar( $saved ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped as it is built.
 			} else {
@@ -175,6 +195,31 @@ trait Rendering {
 		}
 
 		echo '</form>';
+	}
+
+	/**
+	 * The top of a subpage: the way back to its tab, its title and how it
+	 * stands, a line on what it is, and anything it has to say.
+	 *
+	 * @param string $tab     The tab.
+	 * @param string $subpage The subpage.
+	 *
+	 * @return string
+	 */
+	private function subpage_header( string $tab, string $subpage ): string {
+		$config  = (array) ( $this->subpages[ $tab ][ $subpage ] ?? [] );
+		$notices = $config['notices'] ?? [];
+
+		if ( $notices instanceof \Closure ) {
+			$notices = $notices();
+		}
+
+		return Subpage::header(
+			$config,
+			$this->page_url( [ 'tab' => $tab ] ),
+			(string) ( $this->tabs[ $tab ]['label'] ?? $tab ),
+			is_array( $notices ) ? $notices : []
+		);
 	}
 
 	/**
@@ -227,18 +272,26 @@ trait Rendering {
 	/**
 	 * Render one tab's sections and fields.
 	 *
-	 * @param string                $tab    Tab slug.
-	 * @param array<string, string> $errors Messages from the last save, keyed by field.
+	 * Only the sections of the subpage being shown: a tab's own, or one
+	 * subpage's.
+	 *
+	 * @param string                $tab     Tab slug.
+	 * @param array<string, string> $errors  Messages from the last save, keyed by field.
+	 * @param string                $subpage The subpage being shown, or ''.
 	 *
 	 * @return void
 	 */
-	private function render_sections( string $tab, array $errors ): void {
-		$set    = $this->set( $tab );
+	private function render_sections( string $tab, array $errors, string $subpage = '' ): void {
+		$set    = $this->set( $tab, $subpage );
 		$fields = $set->fields();
 		$shown  = [];
 		$modern = $this->is_modern();
 
 		foreach ( $this->sections as $slug => $section ) {
+			if ( $this->section_subpage( (string) $slug, $tab ) !== $subpage ) {
+				continue;
+			}
+
 			$in_section = array_filter(
 				$fields,
 				static fn( Field $field ) => (string) $field->get( 'section', '' ) === (string) $slug

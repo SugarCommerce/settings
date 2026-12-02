@@ -304,6 +304,46 @@ one no set has, keeps the space for it. The tick beside "Saved" is
 is `modern`; the `logo` and `badge` of the header are not drawn in the
 sidebar layout.
 
+### Pages under a tab
+
+A tab can list things that each have a page of their own -- Payments, and
+a page for each payment gateway, as WooCommerce has. The tab names them
+under `subpages`; a section joins one with `subpage`, and its fields go
+with it:
+
+```php
+'tabs'     => [
+	'payments' => [
+		'label'    => __( 'Payments', 'my-plugin' ),
+		'subpages' => [
+			'stripe' => [
+				'title'       => 'Stripe',
+				'description' => __( 'Cards, on Stripe’s own page.', 'my-plugin' ),
+				'status'      => fn() => [ 'label' => __( 'Ready', 'my-plugin' ), 'tone' => 'success' ],
+				'notices'     => fn() => [ [ 'message' => __( '3 items were not sent.', 'my-plugin' ), 'type' => 'warning' ] ],
+			],
+		],
+	],
+],
+'sections' => [
+	'mode' => [ 'title' => __( 'Test mode', 'my-plugin' ), 'tab' => 'payments' ],
+	'keys' => [ 'title' => __( 'Keys', 'my-plugin' ), 'tab' => 'payments', 'subpage' => 'stripe' ],
+],
+```
+
+`&tab=payments&section=stripe` opens it (`subpage_arg` renames `section`),
+and `Page::get( 'my_plugin' )->url( 'payments', 'stripe' )` is its address
+for a link from anywhere else; `get_subpages( 'payments' )` lists them. The
+tab draws only its own sections, and a subpage only its own, under a header:
+a link back to the tab, the subpage's `title` with its `status` drawn as a
+card's is, its `description`, and its `notices` as core's inline notices.
+A subpage may be a bare title. Each is a form of its own: a save from it
+governs its fields alone (an unticked box on Stripe's page is off; the tab's
+test mode is not touched) and comes back to it, and Reset in Screen Options
+resets the page it was pressed on. A section naming a subpage its tab does
+not have stays on the tab, where it can be seen. The tab links to its
+subpages however it likes -- a list in a field of its own, say.
+
 ## Export, import and reset
 
 `'export_import' => true` and `'reset_button' => true` put the tools in
