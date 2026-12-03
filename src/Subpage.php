@@ -17,10 +17,11 @@ namespace SugarCommerce\Settings;
  *
  * A tab with pages under it -- Payments, and a page for each payment
  * gateway -- lists them on the tab, and each opens as a page of its own
- * cards. This is what tells a person where they are on one: the way back
- * to the tab, the subpage's title with how it stands beside it, a line on
- * what it is, and anything it has to say before the cards, said in place
- * rather than across the top of the screen.
+ * cards. This is what tells a person where they are on one: the subpage's
+ * title with how it stands beside it, a line on what it is, and anything it
+ * has to say before the cards, said in place rather than across the top of
+ * the screen. The way back to the tab is the page's heading, "Settings ›
+ * Payments › PayPal", whose tab is a link (Sidebar::title()).
  *
  * Nothing here decides which cards are on the page or what is stored.
  */
@@ -29,26 +30,25 @@ final class Subpage {
 	/**
 	 * The header.
 	 *
-	 * @param array<string, mixed>             $subpage    `title`, `description` (markup), `status`.
-	 * @param string                           $back_url   The tab's address.
-	 * @param string                           $back_label The tab's label.
-	 * @param array<int, array<string, mixed>> $notices    Each `message` (markup) and `type`
-	 *                                                     (`error`, `warning`, `success`, `info`).
+	 * @param array<string, mixed>             $subpage `title`, `description` (markup), `status`, and
+	 *                                                  `logo`: an image's address, drawn as the title
+	 *                                                  (the title its alternative text).
+	 * @param array<int, array<string, mixed>> $notices Each `message` (markup) and `type`
+	 *                                                  (`error`, `warning`, `success`, `info`).
 	 *
 	 * @return string
 	 */
-	public static function header( array $subpage, string $back_url, string $back_label, array $notices = [] ): string {
+	public static function header( array $subpage, array $notices = [] ): string {
 		$description = (string) ( $subpage['description'] ?? '' );
+		$logo        = (string) ( $subpage['logo'] ?? '' );
 
 		return sprintf(
 			'<div class="field-kit__settings-subpage">' .
-			'<a class="field-kit__settings-back" href="%1$s">%2$s<span>%3$s</span></a>' .
-			'<div class="field-kit__settings-subpage-head"><h2 class="field-kit__settings-subpage-title">%4$s%5$s</h2>%6$s</div>' .
-			'%7$s</div>',
-			esc_url( $back_url ),
-			Cards::icon( 'heroicons-outline:arrow-left', [ 'size' => 16 ] ),
-			esc_html( $back_label ),
-			esc_html( (string) ( $subpage['title'] ?? '' ) ),
+			'<div class="field-kit__settings-subpage-head"><h2 class="field-kit__settings-subpage-title">%1$s%2$s</h2>%3$s</div>' .
+			'%4$s</div>',
+			'' === $logo
+				? esc_html( (string) ( $subpage['title'] ?? '' ) )
+				: sprintf( '<img class="field-kit__settings-subpage-logo" src="%1$s" alt="%2$s">', esc_url( $logo ), esc_attr( (string) ( $subpage['title'] ?? '' ) ) ),
 			Cards::status_pill( $subpage['status'] ?? null ),
 			'' === $description ? '' : sprintf( '<div class="field-kit__settings-subpage-description">%s</div>', wp_kses_post( $description ) ),
 			self::notices( $notices )

@@ -34,31 +34,43 @@ namespace SugarCommerce\Settings;
 final class Sidebar {
 
 	/**
-	 * The page's heading: its title and, past the first tab, which tab.
+	 * The page's heading: its title and, past the first tab, which tab --
+	 * and on a page under a tab, which page, the tab then a link back to it.
 	 *
-	 * "Settings › Payments". The first tab is the page's front and reads
-	 * better as the bare title, as it does on a report.
+	 * "Settings › Payments", "Settings › Payments › PayPal". The first tab
+	 * is the page's front and reads better as the bare title, as it does on
+	 * a report.
 	 *
-	 * @param string $title   The page's title.
-	 * @param string $section The current tab's label, or empty on the first.
+	 * @param string $title       The page's title.
+	 * @param string $section     The current tab's label, or empty on the first.
+	 * @param string $subpage     The page under the tab being shown, or empty.
+	 * @param string $section_url The tab's address, which the tab's label links
+	 *                            to while a page under it is shown.
 	 *
 	 * @return string
 	 */
-	public static function title( string $title, string $section ): string {
+	public static function title( string $title, string $section, string $subpage = '', string $section_url = '' ): string {
 		if ( '' === $title ) {
 			return '';
+		}
+
+		$sep  = ' <span class="field-kit__settings-title-sep" aria-hidden="true">&rsaquo;</span> ';
+		$tail = '';
+
+		if ( '' !== $section ) {
+			$tail .= $sep . ( '' !== $subpage && '' !== $section_url
+				? sprintf( '<a class="field-kit__settings-title-section" href="%1$s">%2$s</a>', esc_url( $section_url ), esc_html( $section ) )
+				: sprintf( '<span class="field-kit__settings-title-section">%s</span>', esc_html( $section ) ) );
+		}
+
+		if ( '' !== $subpage ) {
+			$tail .= $sep . sprintf( '<span class="field-kit__settings-title-page">%s</span>', esc_html( $subpage ) );
 		}
 
 		return sprintf(
 			'<h1 class="wp-heading-inline field-kit__settings-title">%s%s</h1>',
 			esc_html( $title ),
-			'' === $section
-				? ''
-				: sprintf(
-					' <span class="field-kit__settings-title-sep" aria-hidden="true">&rsaquo;</span> ' .
-					'<span class="field-kit__settings-title-section">%s</span>',
-					esc_html( $section )
-				)
+			$tail
 		);
 	}
 

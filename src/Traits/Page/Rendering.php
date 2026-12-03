@@ -117,8 +117,16 @@ trait Rendering {
 
 		echo '<div class="wrap field-kit__settings field-kit__settings--modern field-kit__settings--sidebar"' . FieldsRuntime::stamp() . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- stamp() escapes.
 
-		// The first tab is the page's front and is not named after the title.
-		echo Sidebar::title( $title, array_key_first( $this->tabs ) === $tab ? '' : (string) ( $this->tabs[ $tab ]['label'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped as it is built.
+		// The first tab is the page's front and is not named after the
+		// title. On a page under a tab, the tab's name is the way back to it.
+		$heading = Sidebar::title(
+			$title,
+			array_key_first( $this->tabs ) === $tab && '' === $subpage ? '' : (string) ( $this->tabs[ $tab ]['label'] ?? '' ),
+			'' === $subpage ? '' : (string) ( $this->subpages[ $tab ][ $subpage ]['title'] ?? $subpage ),
+			'' === $subpage ? '' : $this->page_url( [ 'tab' => $tab ] )
+		);
+
+		echo $heading; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped as it is built.
 
 		echo '<hr class="wp-header-end">';
 
@@ -198,8 +206,8 @@ trait Rendering {
 	}
 
 	/**
-	 * The top of a subpage: the way back to its tab, its title and how it
-	 * stands, a line on what it is, and anything it has to say.
+	 * The top of a subpage: its title and how it stands, a line on what it
+	 * is, and anything it has to say. The way back is the heading's.
 	 *
 	 * @param string $tab     The tab.
 	 * @param string $subpage The subpage.
@@ -214,12 +222,7 @@ trait Rendering {
 			$notices = $notices();
 		}
 
-		return Subpage::header(
-			$config,
-			$this->page_url( [ 'tab' => $tab ] ),
-			(string) ( $this->tabs[ $tab ]['label'] ?? $tab ),
-			is_array( $notices ) ? $notices : []
-		);
+		return Subpage::header( $config, is_array( $notices ) ? $notices : [] );
 	}
 
 	/**

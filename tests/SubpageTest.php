@@ -210,7 +210,9 @@ final class SubpageTest extends TestCase {
 		$this->assertStringNotContainsString( 'PayPal id', $html );
 		$this->assertStringNotContainsString( 'Stray', $html );
 
-		$this->assertMatchesRegularExpression( '#<a class="field-kit__settings-back" href="[^"]*page=sf-sub&amp;tab=payments">.*<span>Payments</span></a>#s', $html );
+		// "Settings › Payments › Stripe": the tab is the way back.
+		$this->assertMatchesRegularExpression( '#field-kit__settings-title">[^<]*<span class="field-kit__settings-title-sep" aria-hidden="true">&rsaquo;</span> <a class="field-kit__settings-title-section" href="[^"]*page=sf-sub&amp;tab=payments">Payments</a> <span class="field-kit__settings-title-sep" aria-hidden="true">&rsaquo;</span> <span class="field-kit__settings-title-page">Stripe</span></h1>#', $html );
+		$this->assertStringNotContainsString( 'field-kit__settings-back', $html );
 		$this->assertMatchesRegularExpression( '#<h2 class="field-kit__settings-subpage-title">Stripe<span class="field-kit__settings-card-status field-kit__settings-card-status--success">Ready</span></h2>#', $html );
 		$this->assertStringContainsString( 'Cards on Stripe’s page.', $html );
 		$this->assertMatchesRegularExpression( '#<div class="notice notice-warning inline field-kit__settings-subpage-notice"><p>3 items were not sent\.</p></div>#', $html );
@@ -218,6 +220,17 @@ final class SubpageTest extends TestCase {
 
 		// The tab stays the current one in the sidebar.
 		$this->assertMatchesRegularExpression( '#field-kit__settings-sidebar-link--current" data-tab="payments"#', $html );
+	}
+
+	public function test_a_subpage_with_a_logo_draws_it_as_its_title(): void {
+		$html = \SugarCommerce\Settings\Subpage::header(
+			[
+				'title' => 'Stripe',
+				'logo'  => 'https://example.test/stripe.svg',
+			]
+		);
+
+		$this->assertStringContainsString( '<h2 class="field-kit__settings-subpage-title"><img class="field-kit__settings-subpage-logo" src="https://example.test/stripe.svg" alt="Stripe"></h2>', $html );
 	}
 
 	public function test_an_unknown_subpage_is_the_tab(): void {
