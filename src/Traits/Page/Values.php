@@ -12,6 +12,9 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\Settings\Traits\Page;
 
+use SugarCommerce\Fields\Field;
+use SugarCommerce\Fields\Registry as Types;
+
 /**
  * Reading and writing one stored value, and the fields the page holds.
  *
@@ -85,15 +88,29 @@ trait Values {
 	/**
 	 * Remove one value.
 	 *
-	 * @param string $field_key The field.
+	 * A key no field describes any more -- a setting retired, its value
+	 * moved somewhere else -- is removed too. Every save carries such a key
+	 * over untouched (another plugin's filter may have put it there), so
+	 * this is the one way to take it away.
 	 *
-	 * @return bool False when there is no such field.
+	 * @param string $field_key The field, or a key the option holds.
+	 *
+	 * @return bool False when there is no such field and nothing stored under it.
 	 */
 	public function delete_value( string $field_key ): bool {
 		$field = $this->set()->field( $field_key );
 
 		if ( null === $field ) {
-			return false;
+			if ( '' === $field_key || ! array_key_exists( $field_key, $this->options->values() ) ) {
+				return false;
+			}
+
+			// Straight from the stored values, not through the decorators:
+			// there is nothing to decrypt or default for a key with no field.
+			$this->options->delete( 0, new Field( $field_key, ( new Types() )->get( 'text' ), [] ) );
+			$this->options->save();
+
+			return true;
 		}
 
 		$this->context->delete( 0, $field );

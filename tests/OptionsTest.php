@@ -277,6 +277,28 @@ final class OptionsTest extends TestCase {
 		$this->assertNotSame( 'rk_example', get_option( self::OPTION )['secret'] );
 	}
 
+	/**
+	 * A key no field describes -- a setting retired -- survives every save
+	 * (it may be another plugin's), and deleting it is how it goes.
+	 */
+	public function test_a_retired_key_can_be_deleted(): void {
+		$this->page();
+
+		$this->options()->update( 'plain', 'kept' );
+		// Stored by an older version, before the field went.
+		$GLOBALS['fk_options'][ self::OPTION ]['retired'] = 'old';
+
+		// Saved again: still there.
+		$this->options()->update( 'plain', 'kept again' );
+		$this->assertSame( 'old', get_option( self::OPTION )['retired'] );
+
+		$this->assertTrue( $this->options()->delete( 'retired' ) );
+		$this->assertArrayNotHasKey( 'retired', get_option( self::OPTION ) );
+		$this->assertSame( 'kept again', $this->options()->get( 'plain' ) );
+
+		$this->assertFalse( $this->options()->delete( 'retired' ) );
+	}
+
 	public function test_deleting_what_is_not_stored_is_false(): void {
 		$this->assertFalse( $this->options()->delete( 'plain' ) );
 
