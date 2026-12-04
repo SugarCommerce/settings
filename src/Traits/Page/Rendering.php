@@ -41,6 +41,8 @@ trait Rendering {
 			wp_die( esc_html__( 'You are not allowed to view this page.', 'sugarcommerce' ) );
 		}
 
+		$this->build();
+
 		$tab     = $this->current_tab();
 		$subpage = $this->current_subpage( $tab );
 

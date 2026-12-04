@@ -44,6 +44,8 @@ trait Tools {
 			return $settings;
 		}
 
+		$this->build();
+
 		$tools = '';
 
 		if ( $this->config['export_import'] ) {
@@ -214,6 +216,8 @@ trait Tools {
 	 * @return array<string, mixed>
 	 */
 	public function export_payload(): array {
+		$this->build();
+
 		$values = $this->options->values();
 
 		// Encrypted values are left out rather than exported. The key comes
@@ -269,6 +273,8 @@ trait Tools {
 	 * @return void
 	 */
 	public function apply_import( mixed $decoded ): void {
+		$this->build();
+
 		if ( ! is_array( $decoded ) || ! isset( $decoded['values'] ) || ! is_array( $decoded['values'] ) ) {
 			$this->redirect_with_notice( __( 'That file is not a settings export.', 'sugarcommerce' ), 'error' );
 		}
@@ -303,6 +309,7 @@ trait Tools {
 	 */
 	public function handle_reset(): void {
 		$this->authorize( 'reset' );
+		$this->build();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in authorize().
 		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( $_POST['tab'] ) ) : '';

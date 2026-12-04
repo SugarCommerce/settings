@@ -49,7 +49,9 @@ trait Screen {
 				)
 		);
 
-		if ( [] !== (array) $this->config['help_tabs'] || '' !== (string) $this->config['help_sidebar'] ) {
+		// The screen opening fills its Help panel; a deferred screen, whose
+		// help is not known yet, is built then, ahead of its scripts.
+		if ( ! $this->is_built() || [] !== (array) $this->config['help_tabs'] || '' !== (string) $this->config['help_sidebar'] ) {
 			add_action( 'load-' . $this->hook_suffix, [ $this, 'register_help_tabs' ] );
 		}
 	}
@@ -119,6 +121,8 @@ trait Screen {
 	 * @return void
 	 */
 	public function register_help_tabs(): void {
+		$this->build();
+
 		$screen = get_current_screen();
 
 		if ( ! $screen ) {

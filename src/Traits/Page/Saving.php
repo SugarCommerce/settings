@@ -83,6 +83,9 @@ trait Saving {
 	public function sanitize( mixed $input ): array {
 		$input = is_array( $input ) ? $input : [];
 
+		// Every write is sanitised against the fields, wherever it is made.
+		$this->build();
+
 		// A submission carries one tab, so the fields it does not carry must
 		// be left alone rather than read as cleared. Anything else — an
 		// import, a reset, a direct update_option() — is a write of the whole

@@ -18,7 +18,9 @@ use SugarCommerce\Fields\Context\OptionContext;
 use SugarCommerce\Fields\Contracts\Context;
 use SugarCommerce\Fields\Field;
 use SugarCommerce\Fields\FieldSet;
+use SugarCommerce\Fields\Registry as Types;
 use SugarCommerce\Fields\Support\Badge;
+use SugarCommerce\Fields\Utils\Runtime;
 use SugarCommerce\Notices\Notices;
 use SugarCommerce\Settings\Traits\Page\Instances;
 use SugarCommerce\Settings\Traits\Page\Screen;
@@ -43,8 +45,24 @@ use SugarCommerce\Settings\Traits\Page\Values;
  * The registered pages are kept here as well, by id, so a page can be found
  * from anywhere -- `Page::get( 'my_plugin' )` -- and its values read through
  * `Page::options( 'my_plugin' )` whether it has been registered yet or not.
+ *
+ * A page whose screen is costly to describe -- a hundred fields, choices
+ * read from the database, help text in every language -- hands it over as
+ * a `screen` callable and its `settings` (each key's default, encryption,
+ * constant) beside it. The settings are all a read or a write needs, on
+ * the front end, in cron, anywhere; the screen is built only where it is
+ * wanted: the page itself, a save, export, import and reset, and a request
+ * to the field kit's own endpoints (a search, an action button).
  */
 final class Page {
+
+	/**
+	 * What a page is registered with that is not its screen: where it is
+	 * in the menu, who may open it and what it stores under.
+	 *
+	 * @var string[]
+	 */
+	private const REGISTRATION = [ 'page_title', 'menu_title', 'menu_slug', 'parent_slug', 'capability', 'option_name', 'option_group', 'constant_prefix', 'icon', 'position', 'subpage_arg' ];
 
 	use Instances;
 	use Screen;
@@ -131,6 +149,38 @@ final class Page {
 	private string $hook_suffix = '';
 
 	/**
+	 * What builds the screen's configuration, for a page that defers it;
+	 * null once built, or for a page given it whole.
+	 *
+	 * @var callable|null
+	 */
+	private $screen = null;
+
+	/**
+	 * Where the screen is: `built`, `building` (its callable is running) or
+	 * `deferred`.
+	 *
+	 * @var string
+	 */
+	private string $state = 'built';
+
+	/**
+	 * What a read or a write needs of each setting before the screen is
+	 * built: the `settings` configuration, an array or a callable
+	 * returning one, by key.
+	 *
+	 * @var array<string, array<string, mixed>>|callable|null
+	 */
+	private $settings = null;
+
+	/**
+	 * The settings, once resolved.
+	 *
+	 * @var array<string, array<string, mixed>>|null
+	 */
+	private ?array $resolved = null;
+
+	/**
 	 * Construct.
 	 *
 	 * @param string               $id     Settings page identifier.
@@ -140,12 +190,14 @@ final class Page {
 		self::declare_config_keys();
 
 		$this->id       = $id;
-		$this->config   = $this->defaults( $config );
-		$this->fields   = (array) ( $config['fields'] ?? [] );
-		$this->tabs     = $this->parse_tabs( (array) ( $config['tabs'] ?? [] ) );
-		$this->sections = (array) ( $config['sections'] ?? [] );
-		$this->subpages = $this->parse_subpages( $this->tabs );
-		$this->fields   = $this->apply_section_badges( $this->fields );
+		$this->screen   = is_callable( $config['screen'] ?? null ) ? $config['screen'] : null;
+		$this->settings = $config['settings'] ?? null;
+		$this->state    = null === $this->screen ? 'built' : 'deferred';
+
+		unset( $config['screen'], $config['settings'] );
+
+		$this->config = $this->defaults( $config );
+		$this->load( $config );
 
 		$this->options = new OptionContext( (string) $this->config['option_name'] );
 		$this->context = $this->decorate( $this->options );
@@ -170,7 +222,15 @@ final class Page {
 		// name and the field key, with no tab in them, so one set covers
 		// every tab. It stores configuration and registers callbacks; the
 		// fields themselves are still built on demand.
-		$this->set();
+		//
+		// A page that defers its screen builds it, and so its set, on a
+		// request to those endpoints instead -- early in rest_api_init, ahead
+		// of the routes the set's construction registers.
+		if ( 'built' === $this->state ) {
+			$this->set();
+		} else {
+			add_action( 'rest_api_init', [ $this, 'serve_endpoints' ], 0 );
+		}
 
 		add_action( 'admin_menu', [ $this, 'register_menu' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ] );
@@ -184,6 +244,107 @@ final class Page {
 
 		// What an import or a reset said, on the screen it redirects back to.
 		Notices::listen( (string) $this->config['option_name'] );
+	}
+
+	/**
+	 * Take in what is on the page: its fields, tabs, sections and the
+	 * subpages under them.
+	 *
+	 * @param array<string, mixed> $config Page configuration.
+	 *
+	 * @return void
+	 */
+	private function load( array $config ): void {
+		$this->fields   = (array) ( $config['fields'] ?? [] );
+		$this->tabs     = $this->parse_tabs( (array) ( $config['tabs'] ?? [] ) );
+		$this->sections = (array) ( $config['sections'] ?? [] );
+		$this->subpages = $this->parse_subpages( $this->tabs );
+		$this->fields   = $this->apply_section_badges( $this->fields );
+	}
+
+	/**
+	 * Build the screen, for a page that deferred it: its callable's
+	 * configuration laid over what the page was registered with.
+	 *
+	 * Once. While it runs, a setting it reads is answered from the
+	 * settings, as it would be anywhere else.
+	 *
+	 * @return void
+	 */
+	private function build(): void {
+		if ( 'deferred' !== $this->state ) {
+			return;
+		}
+
+		$this->state = 'building';
+
+		try {
+			$screen = (array) call_user_func( $this->screen );
+		} finally {
+			$this->state = 'built';
+		}
+
+		$this->screen = null;
+		$config       = array_merge( $this->config, $screen );
+		$this->config = $this->defaults( $config );
+
+		$this->load( $config );
+	}
+
+	/**
+	 * Whether the screen has been built: always, for a page given it whole.
+	 *
+	 * @return bool
+	 */
+	public function is_built(): bool {
+		return 'built' === $this->state;
+	}
+
+	/**
+	 * Build the screen for a request to the field kit's endpoints -- a
+	 * search, an action button, a lookup -- which find what this page's
+	 * fields registered with them.
+	 *
+	 * @return void
+	 */
+	public function serve_endpoints(): void {
+		// The route WordPress is serving, as rest_api_loaded() read it.
+		$route = (string) ( $GLOBALS['wp']->query_vars['rest_route'] ?? '' );
+
+		if ( str_starts_with( '/' . ltrim( $route, '/' ), '/' . Runtime::rest_namespace() . '/' ) ) {
+			$this->set();
+		}
+	}
+
+	/**
+	 * What a read or a write needs of a setting before the screen is
+	 * built: its entry in `settings` -- `default`, `encrypted`, `constant`,
+	 * `use_constant`, `type` -- or nothing for a setting it does not name.
+	 *
+	 * A Closure as the default is called the first time the default is
+	 * wanted, and its answer kept.
+	 *
+	 * @param string $key Setting key.
+	 *
+	 * @return Field
+	 */
+	private function setting( string $key ): Field {
+		if ( null === $this->resolved ) {
+			$settings       = is_callable( $this->settings ) ? call_user_func( $this->settings ) : $this->settings;
+			$this->resolved = is_array( $settings ) ? $settings : [];
+		}
+
+		$config = (array) ( $this->resolved[ $key ] ?? [] );
+
+		if ( ( $config['default'] ?? null ) instanceof \Closure ) {
+			$config['default']                   = ( $config['default'] )();
+			$this->resolved[ $key ]['default'] = $config['default'];
+		}
+
+		$types = new Types();
+		$type  = (string) ( $config['type'] ?? 'text' );
+
+		return new Field( $key, $types->get( $types->has( $type ) ? $type : 'text' ), $config );
 	}
 
 	/**
@@ -361,6 +522,8 @@ final class Page {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public function get_subpages( string $tab ): array {
+		$this->build();
+
 		return $this->subpages[ $tab ] ?? [];
 	}
 
@@ -388,6 +551,13 @@ final class Page {
 	 * @return FieldSet
 	 */
 	private function set( string $tab = '', ?string $subpage = null ): FieldSet {
+		$this->build();
+
+		// Asked while its own screen is being built: nothing to keep yet.
+		if ( 'building' === $this->state ) {
+			return new FieldSet( [], $this->context, (string) $this->config['option_name'] );
+		}
+
 		return $this->sets[ $tab . '|' . ( $subpage ?? '*' ) ] ??= new FieldSet(
 			'' === $tab ? $this->fields : $this->fields_for_tab( $tab, $subpage ),
 			$this->context,
@@ -409,6 +579,8 @@ final class Page {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function fields_for_tab( string $tab, ?string $subpage = null ): array {
+		$this->build();
+
 		if ( [] === $this->tabs ) {
 			return $this->fields;
 		}
@@ -435,6 +607,8 @@ final class Page {
 	 * @return string
 	 */
 	private function current_tab(): string {
+		$this->build();
+
 		// A tab is a view: it changes nothing and carries no nonce, exactly
 		// as core's own tabbed screens read theirs.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -540,12 +714,20 @@ final class Page {
 	/**
 	 * Read a page configuration value.
 	 *
+	 * Anything but where the page is and what it stores under -- the keys
+	 * a page that defers its screen is registered with -- builds the screen
+	 * first.
+	 *
 	 * @param string $key      Configuration key.
 	 * @param mixed  $fallback Returned when absent.
 	 *
 	 * @return mixed
 	 */
 	public function get_config( string $key, mixed $fallback = null ): mixed {
+		if ( ! in_array( $key, self::REGISTRATION, true ) ) {
+			$this->build();
+		}
+
 		return $this->config[ $key ] ?? $fallback;
 	}
 

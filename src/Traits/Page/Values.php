@@ -37,12 +37,24 @@ trait Values {
 	/**
 	 * Get one field's value, decrypted, or the constant standing in for it.
 	 *
+	 * Before a deferred screen is built, the field is what the page's
+	 * `settings` say of the key -- its default, its encryption, its
+	 * constant -- and the screen is not built for it.
+	 *
 	 * @param string $field_key Field key.
 	 * @param mixed  $fallback  Returned when the field has no value and no default.
 	 *
 	 * @return mixed
 	 */
 	public function get_value( string $field_key, mixed $fallback = null ): mixed {
+		if ( ! $this->is_built() ) {
+			$field = $this->setting( $field_key );
+			$value = $this->context->read( 0, $field );
+			$value = null === $value || '' === $value ? $field->get( 'default' ) : $value;
+
+			return null === $value || '' === $value ? $fallback : $value;
+		}
+
 		$field = $this->set()->field( $field_key );
 
 		if ( null === $field ) {
@@ -73,6 +85,8 @@ trait Values {
 	 * @return bool False when there is no such field.
 	 */
 	public function set_value( string $field_key, mixed $value ): bool {
+		// A write is rare, and saving sanitises it against its field: a
+		// deferred screen is built for it.
 		$field = $this->set()->field( $field_key );
 
 		if ( null === $field ) {
@@ -128,6 +142,8 @@ trait Values {
 	 * @return array<string, array<string, mixed>>
 	 */
 	public function get_fields(): array {
+		$this->build();
+
 		return $this->fields;
 	}
 
@@ -139,6 +155,8 @@ trait Values {
 	 * @return array<string, mixed>|null
 	 */
 	public function get_field( string $field_key ): ?array {
+		$this->build();
+
 		return $this->fields[ $field_key ] ?? null;
 	}
 }

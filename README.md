@@ -90,6 +90,7 @@ the hidden input that says which tab was submitted.
 | `appearance` | `classic` | `classic` or `modern` -- see [Appearance](#appearance) |
 | `layout` | `tabs` | `tabs` or `sidebar`, on a modern page |
 | `tabs`, `sections`, `fields` | none | What is on it |
+| `screen`, `settings` | none | A screen built only where it is wanted -- see [below](#a-screen-built-only-where-it-is-wanted) |
 
 `Page::get( $id )`, `Page::has()`, `Page::all()` and `Page::unregister()`
 find it again, and `get_hook_suffix()` names the screen for a
@@ -97,6 +98,40 @@ find it again, and `get_hook_suffix()` names the screen for a
 
 A tab is a label, or an array with its `label` and `icon`; a field names its
 `tab` and its `section`, and a field with no tab is on the first.
+
+### A screen built only where it is wanted
+
+A page of a hundred fields, with choices read from the database and help in
+every language, is costly to describe -- and a plugin's settings are read on
+every request. Hand the screen over as a `screen` callable, returning
+anything the configuration can hold (`tabs`, `sections`, `fields`,
+`help_tabs`, `appearance`, …), and say beside it, under `settings`, what a
+read needs of each key: its `default`, `encrypted`, `constant`,
+`use_constant`, `type`.
+
+```php
+Page::register( 'my_plugin', [
+	'menu_title' => __( 'My Plugin', 'my-plugin' ),
+	'settings'   => [
+		'items_per_page' => [ 'default' => 20 ],
+		'api_key'        => [ 'encrypted' => 'my-plugin/api' ],
+		'welcome'        => [ 'default' => fn() => __( 'Welcome!', 'my-plugin' ) ],
+	],
+	'screen'     => 'my_plugin_settings_screen', // Returns [ 'tabs' => …, 'fields' => … ].
+] );
+```
+
+Reading a value -- `get_value()`, `Page::options()`, an `Options` reader --
+asks only the settings: a default given as a Closure is called the first
+time it is wanted, and a key they do not name is read as stored. The
+screen is built, once, where it is wanted: the screen opening (its Help
+panel, its scripts, drawing it), a save -- every write is sanitised against
+the fields, wherever it is made -- `get_fields()`, `get_field()`,
+`get_subpages()`, export, import and reset, `get_config()` of anything but
+where the page is (`menu_slug`, `option_name`, `capability`, …), and a
+request to the field kit's own endpoints, whose searches, action buttons
+and lookups the fields register. A setting read while the screen is being
+built is answered from the settings. `is_built()` says whether it has been.
 
 ## Reading settings anywhere
 
