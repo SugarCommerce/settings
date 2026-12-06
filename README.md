@@ -86,6 +86,7 @@ the hidden input that says which tab was submitted.
 | `header_title`, `logo`, `badge` | none | The header's own title, image and badge |
 | `submit_button` | true | Draw the save button (on a tab with something to save: a field that stores a value and is not read-only, disabled or locked) |
 | `export_import`, `reset_button` | false | The tools in Screen Options |
+| `credential` | none | `callable( string $key, array $field ): bool`: a field an export leaves out, as it does an encrypted one or a password |
 | `help_tabs`, `help_sidebar` | none | The Help panel |
 | `appearance` | `classic` | `classic` or `modern` -- see [Appearance](#appearance) |
 | `layout` | `tabs` | `tabs` or `sidebar`, on a modern page |
@@ -383,11 +384,15 @@ subpages however it likes -- a list in a field of its own, say.
 
 `'export_import' => true` and `'reset_button' => true` put the tools in
 Screen Options, beside Help, rather than across the title. Export downloads
-the page's option as JSON, leaving encrypted values out — they are sealed to
-this site's salts and would only put a credential in a file. Import reads the
+the page's option as JSON, leaving credentials out (`is_credential()`):
+encrypted values, which are sealed to this site's salts, passwords, and any
+field the page's `credential` callback names -- a publishable key, an
+account id, a storage bucket: how this site connects to something, not for a
+file that may be passed on. The screen says so. Import reads the
 file back through the same sanitise callback as the form, so every value is
-coerced by its field and anything that is not a field is ignored; a file
-exported from another page is refused. Reset restores the tab being viewed
+coerced by its field and anything that is not a field is ignored; a
+credential the file leaves out keeps this site's value, and one it has is
+taken; a file exported from another page is refused. Reset restores the tab being viewed
 to its defaults. Each is a nonce'd form posting to `admin-post.php`, checked
 against the page's `capability`. What it says afterwards ("Settings
 imported.") is flashed through [sugarcommerce/notices](https://github.com/SugarCommerce/notices)

@@ -424,6 +424,11 @@ final class Page {
 				'submit_button'   => true,
 				'reset_button'    => false,
 				'export_import'   => false,
+
+				// A callable( string $key, array $field ): bool naming the
+				// fields an export leaves out and an import keeps, besides
+				// the encrypted ones and passwords -- see is_credential().
+				'credential'      => null,
 				'help_tabs'       => [],
 				'help_sidebar'    => '',
 

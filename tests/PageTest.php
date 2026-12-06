@@ -554,6 +554,121 @@ final class PageTest extends TestCase {
 	}
 
 	/**
+	 * An export leaves out a password and whatever the page's `credential`
+	 * callback names, as it does an encrypted value; the rest goes.
+	 */
+	public function test_an_export_omits_passwords_and_what_the_page_calls_a_credential(): void {
+		$page = $this->page(
+			[
+				'fields'     => [
+					'first'           => [
+						'type' => 'text',
+						'tab'  => 'one',
+					],
+					'test_secret'     => [
+						'type' => 'password',
+						'tab'  => 'one',
+					],
+					'publishable_key' => [
+						'type' => 'text',
+						'tab'  => 'one',
+					],
+					'bucket'          => [
+						'type' => 'text',
+						'tab'  => 'one',
+					],
+				],
+				'credential' => static fn( string $key, array $field ): bool => 'publishable_key' === $key || 'bucket' === $key,
+			]
+		);
+
+		$this->submit(
+			$page,
+			'one',
+			[
+				'first'           => 'exported',
+				'test_secret'     => 'secret-DO-NOT-LEAK',
+				'publishable_key' => 'pk_live_DO-NOT-LEAK',
+				'bucket'          => 'private-bucket',
+			]
+		);
+
+		$this->assertSame( [ 'first' => 'exported' ], $page->export_payload()['values'] );
+		$this->assertTrue( $page->is_credential( 'test_secret', [ 'type' => 'password' ] ) );
+		$this->assertFalse( $page->is_credential( 'first', [ 'type' => 'text' ] ) );
+	}
+
+	/**
+	 * Importing an export keeps this site's credentials, which the file
+	 * left out; one a file has is taken.
+	 */
+	public function test_an_import_keeps_the_credentials_its_file_leaves_out(): void {
+		if ( ! EncryptedContext::available() ) {
+			$this->markTestSkipped( 'OpenSSL or the salts are unavailable.' );
+		}
+
+		$page = $this->page(
+			[
+				'fields'     => [
+					'first'           => [
+						'type' => 'text',
+						'tab'  => 'one',
+					],
+					'api_key'         => [
+						'type'      => 'text',
+						'tab'       => 'one',
+						'encrypted' => true,
+					],
+					'test_secret'     => [
+						'type' => 'password',
+						'tab'  => 'one',
+					],
+					'publishable_key' => [
+						'type' => 'text',
+						'tab'  => 'one',
+					],
+				],
+				'credential' => static fn( string $key ): bool => 'publishable_key' === $key,
+			]
+		);
+
+		$this->submit(
+			$page,
+			'one',
+			[
+				'first'           => 'before',
+				'api_key'         => 'sk-kept',
+				'test_secret'     => 'kept-secret',
+				'publishable_key' => 'pk_test_kept',
+			]
+		);
+
+		unset( $_POST['sf_demo_tab'] );
+
+		$this->import( $page->export_payload() );
+
+		$this->assertSame( 'before', $page->get_value( 'first' ) );
+		$this->assertSame( 'sk-kept', $page->get_value( 'api_key' ) );
+		$this->assertSame( 'kept-secret', $page->get_value( 'test_secret' ) );
+		$this->assertSame( 'pk_test_kept', $page->get_value( 'publishable_key' ) );
+
+		$this->import(
+			[
+				'id'     => 'sf_demo',
+				'values' => [
+					'first'           => 'after',
+					'publishable_key' => 'pk_test_new',
+				],
+			]
+		);
+
+		$this->assertSame( 'after', $page->get_value( 'first' ) );
+		$this->assertSame( 'sk-kept', $page->get_value( 'api_key' ) );
+		$this->assertSame( 'kept-secret', $page->get_value( 'test_secret' ) );
+		$this->assertSame( 'pk_test_new', $page->get_value( 'publishable_key' ) );
+	}
+
+	/**
 	 * An import file from another page is refused.
 	 */
 	public function test_an_import_from_another_page_is_refused(): void {

@@ -51,13 +51,13 @@ trait Tools {
 		if ( $this->config['export_import'] ) {
 			$tools .= $this->tool(
 				__( 'Export', 'sugarcommerce' ),
-				__( 'Save these settings to a file, to copy them to another site or keep as a backup. Passwords and keys are not included.', 'sugarcommerce' ),
+				__( 'Save these settings to a file, to copy them to another site or keep as a backup. Passwords, keys and connection details are not included.', 'sugarcommerce' ),
 				$this->action_form( 'export', __( 'Export settings', 'sugarcommerce' ), 'button' )
 			);
 
 			$tools .= $this->tool(
 				__( 'Import', 'sugarcommerce' ),
-				__( 'Load settings from a file you exported. Only the settings on this page are changed.', 'sugarcommerce' ),
+				__( 'Load settings from a file you exported. Only the settings on this page are changed; passwords and keys the file leaves out are kept.', 'sugarcommerce' ),
 				$this->import_form()
 			);
 		}
@@ -220,11 +220,8 @@ trait Tools {
 
 		$values = $this->options->values();
 
-		// Encrypted values are left out rather than exported. The key comes
-		// from this site's salts, so they cannot be read anywhere else — and
-		// exporting them would put a credential in a file for no benefit.
 		foreach ( $this->fields as $key => $field ) {
-			if ( ! empty( $field['encrypted'] ) ) {
+			if ( $this->is_credential( (string) $key, (array) $field ) ) {
 				unset( $values[ (string) $key ] );
 			}
 		}
@@ -234,6 +231,30 @@ trait Tools {
 			'version' => 1,
 			'values'  => $values,
 		];
+	}
+
+	/**
+	 * Whether a field holds a credential, which an export leaves out.
+	 *
+	 * An encrypted value is sealed to this site's salts, so it cannot be
+	 * read anywhere else; a password is a secret by its type; and the
+	 * page's `credential` callback names the rest -- a publishable key, an
+	 * account id, a bucket -- that are not secret but say how this site
+	 * connects to something, and are not for a file somebody may pass on.
+	 *
+	 * @param string               $key   The field's key.
+	 * @param array<string, mixed> $field The field.
+	 *
+	 * @return bool
+	 */
+	public function is_credential( string $key, array $field ): bool {
+		if ( ! empty( $field['encrypted'] ) || 'password' === ( $field['type'] ?? '' ) ) {
+			return true;
+		}
+
+		$credential = $this->config['credential'];
+
+		return is_callable( $credential ) && (bool) $credential( $key, $field );
 	}
 
 	/**
@@ -293,11 +314,26 @@ trait Tools {
 			);
 		}
 
+		// A credential the file does not have is kept: an export leaves
+		// them out, and reading one back must not empty this site's keys.
+		// One the file has is taken, as somebody chose to put it there.
+		// Stored as it is, an encrypted one stays sealed (not sealed again).
+		$values = $decoded['values'];
+		$stored = $this->options->values();
+
+		foreach ( $this->fields as $key => $field ) {
+			$key = (string) $key;
+
+			if ( ! array_key_exists( $key, $values ) && array_key_exists( $key, $stored ) && $this->is_credential( $key, (array) $field ) ) {
+				$values[ $key ] = $stored[ $key ];
+			}
+		}
+
 		// Not written straight to the option: an uploaded file is untrusted,
 		// and the registered sanitize callback is what makes every value pass
 		// through its own field type. A key that is not a field is dropped
 		// there rather than becoming part of the option.
-		update_option( (string) $this->config['option_name'], $decoded['values'] );
+		update_option( (string) $this->config['option_name'], $values );
 
 		$this->redirect_with_notice( __( 'Settings imported.', 'sugarcommerce' ), 'success' );
 	}
