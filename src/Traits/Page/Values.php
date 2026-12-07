@@ -19,6 +19,8 @@ use SugarCommerce\Fields\Registry as Types;
  * Reading and writing one stored value, and the fields the page holds.
  *
  * Part of Page: only the class uses it.
+ *
+ * @since 1.0.0
  */
 trait Values {
 
@@ -29,6 +31,7 @@ trait Values {
 	 * which goes through the decorators.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	public function get_values(): array {
 		return $this->options->values();
@@ -45,6 +48,7 @@ trait Values {
 	 * @param mixed  $fallback  Returned when the field has no value and no default.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	public function get_value( string $field_key, mixed $fallback = null ): mixed {
 		if ( ! $this->is_built() ) {
@@ -83,6 +87,7 @@ trait Values {
 	 * @param mixed  $value     What to store.
 	 *
 	 * @return bool False when there is no such field.
+	 * @since 1.0.0
 	 */
 	public function set_value( string $field_key, mixed $value ): bool {
 		// A write is rare, and saving sanitises it against its field: a
@@ -110,6 +115,7 @@ trait Values {
 	 * @param string $field_key The field, or a key the option holds.
 	 *
 	 * @return bool False when there is no such field and nothing stored under it.
+	 * @since 1.0.0
 	 */
 	public function delete_value( string $field_key ): bool {
 		$field = $this->set()->field( $field_key );
@@ -140,6 +146,7 @@ trait Values {
 	 * fields.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
 	 */
 	public function get_fields(): array {
 		$this->build();
@@ -153,6 +160,7 @@ trait Values {
 	 * @param string $field_key Field key.
 	 *
 	 * @return array<string, mixed>|null
+	 * @since 1.0.0
 	 */
 	public function get_field( string $field_key ): ?array {
 		$this->build();

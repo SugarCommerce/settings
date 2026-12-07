@@ -20,6 +20,8 @@ use SugarCommerce\Fields\FieldSet;
  * Registering the option and sanitizing a save: only the tab sent, refused values kept as typed.
  *
  * Part of Page: only the class uses it.
+ *
+ * @since 1.0.0
  */
 trait Saving {
 
@@ -27,6 +29,7 @@ trait Saving {
 	 * Register the option with WordPress's Settings API.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function register_settings(): void {
 		register_setting(
@@ -55,6 +58,7 @@ trait Saving {
 	 * handlers, so the user who can see the page can save it.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function option_page_capability(): string {
 		return (string) $this->config['capability'];
@@ -79,6 +83,7 @@ trait Saving {
 	 * @param mixed $input Values to sanitize.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	public function sanitize( mixed $input ): array {
 		$input = is_array( $input ) ? $input : [];
@@ -142,6 +147,7 @@ trait Saving {
 	 * @param array<string, mixed> $values What it collected.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	private function with_refused( FieldSet $set, array $values ): array {
 		$stored = $this->options->values();
@@ -172,6 +178,7 @@ trait Saving {
 	 * @param array<string, mixed> $values Sanitized values.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	private function ordered_like_stored( array $values ): array {
 		$ordered = [];
@@ -212,6 +219,7 @@ trait Saving {
 	 *                                      tab itself), or null for all of it.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
 	 */
 	private function fields_governed_by( string $tab, array $input, ?string $subpage = null ): array {
 		if ( '' !== $tab ) {
@@ -228,6 +236,7 @@ trait Saving {
 	 * @param array<string, mixed> $input The values being sanitized.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	private function seed( string $tab, array $input = [] ): array {
 		$stored = $this->options->values();

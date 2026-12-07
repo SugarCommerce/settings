@@ -35,6 +35,8 @@ use SugarCommerce\Fields\Support\Sections;
  * Nothing here decides what is stored. It is given a field set and asked
  * for markup; the saving, the sanitising and the refusing are Page'
  * and are the same for both appearances.
+ *
+ * @since 1.0.0
  */
 final class Cards {
 
@@ -63,6 +65,7 @@ final class Cards {
 	 * @param array<string, string> $errors  Messages from the last save, keyed by field.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function card( FieldSet $set, array $fields, array $section, string $scope, array $errors ): string {
 		$title       = (string) ( $section['title'] ?? '' );
@@ -125,6 +128,7 @@ final class Cards {
 	 * @param array<string, string> $errors Messages from the last save, keyed by field.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function stack( FieldSet $set, array $fields, array $errors ): string {
 		return sprintf( '<div class="field-kit__settings-stack">%s</div>', self::fields( $set, $fields, $errors ) );
@@ -136,6 +140,7 @@ final class Cards {
 	 * @param Field[] $fields The fields.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public static function all_span( array $fields ): bool {
 		foreach ( $fields as $field ) {
@@ -159,6 +164,7 @@ final class Cards {
 	 * @param bool $saved Whether this load follows a save that stored everything.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function save_bar( bool $saved ): string {
 		return sprintf(
@@ -208,6 +214,7 @@ final class Cards {
 	 * core prints itself.
 	 *
 	 * @return bool Whether the save stored everything it was given.
+	 * @since 1.0.0
 	 */
 	public static function notices(): bool {
 		$saved = false;
@@ -265,6 +272,7 @@ final class Cards {
 	 * @param array<string, string> $errors Messages from the last save, keyed by field.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function body( FieldSet $set, array $fields, string $scope, array $errors ): string {
 		// A card that only explains has a header and nothing under it.
@@ -293,6 +301,7 @@ final class Cards {
 	 * @param array<string, string> $errors Messages from the last save, keyed by field.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function grid( FieldSet $set, array $fields, array $errors ): string {
 		return sprintf( '<div class="field-kit__settings-card-fields">%s</div>', self::fields( $set, $fields, $errors ) );
@@ -312,6 +321,7 @@ final class Cards {
 	 * @param array<string, string> $errors Messages from the last save, keyed by field.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function fields( FieldSet $set, array $fields, array $errors ): string {
 		$markup = '';
@@ -342,6 +352,7 @@ final class Cards {
 	 *                      closure returning either.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function status( mixed $status ): string {
 		return self::status_pill( $status );
@@ -387,6 +398,7 @@ final class Cards {
 	 * @param mixed $badge The section's badge configuration.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function badge( mixed $badge ): string {
 		$resolved = Badge::resolve( $badge );

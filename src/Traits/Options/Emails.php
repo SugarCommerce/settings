@@ -16,6 +16,8 @@ namespace SugarCommerce\Settings\Traits\Options;
  * An email_editor field read as the email it configures.
  *
  * Part of Options: only the class uses it.
+ *
+ * @since 1.0.0
  */
 trait Emails {
 
@@ -38,6 +40,7 @@ trait Emails {
 	 * @param string $key The setting.
 	 *
 	 * @return array{enabled?: bool, to?: string[], subject?: string, content?: string, context?: array{title: string}}
+	 * @since 1.0.0
 	 */
 	public function email( string $key ): array {
 		$value = $this->get( $key );
@@ -84,6 +87,7 @@ trait Emails {
 	 * @param string $key The setting.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function email_recipient( string $key ): string {
 		$value = $this->get( $key );
@@ -103,6 +107,7 @@ trait Emails {
 	 * @param string $key The setting.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function is_email_enabled( string $key ): bool {
 		$value = $this->get( $key );

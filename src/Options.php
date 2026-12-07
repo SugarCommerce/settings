@@ -55,6 +55,8 @@ use SugarCommerce\Settings\Traits\Options\Emails;
  * Hold one per option -- a static in the plugin's own wrapper is enough.
  * It caches nothing that changes: the field configuration is read once, the
  * values on every call.
+ *
+ * @since 1.0.0
  */
 final class Options {
 
@@ -119,7 +121,7 @@ final class Options {
 	private bool $resolving = false;
 
 	/**
-	 * Construct.
+	 * A reader for one option's values, without the page that edits them.
 	 *
 	 * @param string               $option_name The option the values live in.
 	 * @param array<string, mixed> $args        {
@@ -143,6 +145,7 @@ final class Options {
 	 *                                       callable is called once, on the
 	 *                                       first read that needs it.
 	 * }
+	 * @since 1.0.0
 	 */
 	public function __construct( string $option_name, array $args = [] ) {
 		$this->option_name = $option_name;
@@ -161,6 +164,7 @@ final class Options {
 	 * The option's name.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function option_name(): string {
 		return $this->option_name;
@@ -170,6 +174,7 @@ final class Options {
 	 * The registered settings page, when there is one.
 	 *
 	 * @return Page|null
+	 * @since 1.0.0
 	 */
 	public function page(): ?Page {
 		return '' === $this->page ? null : Page::get( $this->page );
@@ -183,6 +188,7 @@ final class Options {
 	 * Filtered by `{prefix}_get_settings`.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	public function all(): array {
 		$values = get_option( $this->option_name, [] );
@@ -213,6 +219,7 @@ final class Options {
 	 * @param mixed  $fallback Returned when it has no value and no default.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	public function get( string $key, mixed $fallback = null ): mixed {
 		$page  = $this->page();
@@ -254,6 +261,7 @@ final class Options {
 	 * @param mixed  $value What to store.
 	 *
 	 * @return bool Whether anything was written.
+	 * @since 1.0.0
 	 */
 	public function update( string $key, mixed $value ): bool {
 		if ( '' === $key ) {
@@ -298,6 +306,7 @@ final class Options {
 	 * @param string $key The setting.
 	 *
 	 * @return bool False when nothing was stored under it.
+	 * @since 1.0.0
 	 */
 	public function delete( string $key ): bool {
 		$stored = $this->stored();
@@ -347,6 +356,7 @@ final class Options {
 	 * @param mixed  $fallback Returned when it has no value and no default.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	private function read( string $key, mixed $fallback ): mixed {
 		$field = $this->field( $key, true );
@@ -363,6 +373,7 @@ final class Options {
 	 * The option as stored, unfiltered.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	private function stored(): array {
 		$values = get_option( $this->option_name, [] );
@@ -379,6 +390,7 @@ final class Options {
 	 * @param Context $store The store.
 	 *
 	 * @return Context
+	 * @since 1.0.0
 	 */
 	private function decorate( Context $store ): Context {
 		return new ConstantContext( new EncryptedContext( $store ), $this->constant_prefix );
@@ -396,6 +408,7 @@ final class Options {
 	 * @param bool   $reading Whether the field is for a read.
 	 *
 	 * @return Field
+	 * @since 1.0.0
 	 */
 	private function field( string $key, bool $reading ): Field {
 		$config = $this->config()[ $key ] ?? [
@@ -426,6 +439,7 @@ final class Options {
 	 * calling the callable again.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
 	 */
 	private function config(): array {
 		if ( null !== $this->resolved ) {

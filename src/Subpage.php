@@ -24,6 +24,8 @@ namespace SugarCommerce\Settings;
  * Payments › PayPal", whose tab is a link (Sidebar::title()).
  *
  * Nothing here decides which cards are on the page or what is stored.
+ *
+ * @since 1.0.0
  */
 final class Subpage {
 
@@ -37,6 +39,7 @@ final class Subpage {
 	 *                                                  (`error`, `warning`, `success`, `info`).
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function header( array $subpage, array $notices = [] ): string {
 		$description = (string) ( $subpage['description'] ?? '' );
@@ -65,6 +68,7 @@ final class Subpage {
 	 * @param array<int, array<string, mixed>> $notices The notices.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function notices( array $notices ): string {
 		$markup = '';

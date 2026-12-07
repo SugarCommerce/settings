@@ -19,6 +19,8 @@ use SugarCommerce\Fields\Support\PageHeader;
  * The page in wp-admin: its menu item, body classes, help tabs and assets.
  *
  * Part of Page: only the class uses it.
+ *
+ * @since 1.0.0
  */
 trait Screen {
 
@@ -26,6 +28,7 @@ trait Screen {
 	 * Register the menu entry.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function register_menu(): void {
 		$this->hook_suffix = (string) (
@@ -67,6 +70,7 @@ trait Screen {
 	 * @param string $classes Existing body classes.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function body_class( string $classes ): string {
 		if ( '' === $this->hook_suffix || get_current_screen()?->id !== $this->hook_suffix ) {
@@ -97,6 +101,7 @@ trait Screen {
 	 * rather than a half-styled one.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private function is_modern(): bool {
 		return 'modern' === (string) $this->config['appearance'];
@@ -110,6 +115,7 @@ trait Screen {
 	 * its row of tabs, for the reason an unknown appearance is classic.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private function has_sidebar(): bool {
 		return $this->is_modern() && 'sidebar' === (string) $this->config['layout'];
@@ -119,6 +125,7 @@ trait Screen {
 	 * Register the help tabs.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function register_help_tabs(): void {
 		$this->build();
@@ -150,6 +157,7 @@ trait Screen {
 	 * @param string $hook_suffix The current screen's hook.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function enqueue( string $hook_suffix ): void {
 		if ( '' === $this->hook_suffix || $hook_suffix !== $this->hook_suffix ) {

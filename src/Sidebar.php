@@ -30,6 +30,8 @@ namespace SugarCommerce\Settings;
  * styles are the kit's.
  *
  * Nothing here decides what is drawn in the column or what is stored.
+ *
+ * @since 1.0.0
  */
 final class Sidebar {
 
@@ -48,6 +50,7 @@ final class Sidebar {
 	 *                            to while a page under it is shown.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function title( string $title, string $section, string $subpage = '', string $section_url = '' ): string {
 		if ( '' === $title ) {
@@ -87,6 +90,7 @@ final class Sidebar {
 	 * @param string                              $current The tab being shown.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public static function nav( array $tabs, string $current ): string {
 		if ( [] === $tabs ) {
@@ -118,6 +122,7 @@ final class Sidebar {
 	 * @param bool                 $icons   Whether any tab has an icon.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private static function link( string $slug, array $tab, bool $current, bool $icons ): string {
 		// Decorative either way: the label beside it says the same thing.

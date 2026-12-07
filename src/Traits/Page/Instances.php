@@ -19,6 +19,8 @@ use SugarCommerce\Settings\Page;
  * Every registered settings page, and the reader for one page's option.
  *
  * Part of Page: only the class uses it.
+ *
+ * @since 1.0.0
  */
 trait Instances {
 
@@ -33,6 +35,7 @@ trait Instances {
 	 * @param array<string, mixed> $config Page configuration.
 	 *
 	 * @return Page
+	 * @since 1.0.0
 	 */
 	public static function register( string $id, array $config ): Page {
 		return new self( $id, $config );
@@ -44,6 +47,7 @@ trait Instances {
 	 * @param string $id Its identifier.
 	 *
 	 * @return Page|null
+	 * @since 1.0.0
 	 */
 	public static function get( string $id ): ?Page {
 		return self::$pages[ $id ] ?? null;
@@ -55,6 +59,7 @@ trait Instances {
 	 * @param string $id Its identifier.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public static function has( string $id ): bool {
 		return isset( self::$pages[ $id ] );
@@ -64,6 +69,7 @@ trait Instances {
 	 * Every registered page, by id.
 	 *
 	 * @return array<string, Page>
+	 * @since 1.0.0
 	 */
 	public static function all(): array {
 		return self::$pages;
@@ -77,6 +83,7 @@ trait Instances {
 	 * @param string $id Its identifier.
 	 *
 	 * @return bool False when there was no such page.
+	 * @since 1.0.0
 	 */
 	public static function unregister( string $id ): bool {
 		if ( ! isset( self::$pages[ $id ] ) ) {
@@ -103,6 +110,7 @@ trait Instances {
 	 * @param string $id The page's identifier.
 	 *
 	 * @return Options
+	 * @since 1.0.0
 	 */
 	public static function options( string $id ): Options {
 		$page = self::get( $id );

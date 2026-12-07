@@ -53,6 +53,8 @@ use SugarCommerce\Settings\Traits\Page\Values;
  * the front end, in cron, anywhere; the screen is built only where it is
  * wanted: the page itself, a save, export, import and reset, and a request
  * to the field kit's own endpoints (a search, an action button).
+ *
+ * @since 1.0.0
  */
 final class Page {
 
@@ -181,10 +183,12 @@ final class Page {
 	private ?array $resolved = null;
 
 	/**
-	 * Construct.
+	 * Register a settings page: its option, its menu entry, its scripts and
+	 * the endpoints its fields answer on.
 	 *
 	 * @param string               $id     Settings page identifier.
 	 * @param array<string, mixed> $config Page configuration.
+	 * @since 1.0.0
 	 */
 	public function __construct( string $id, array $config ) {
 		self::declare_config_keys();
@@ -253,6 +257,7 @@ final class Page {
 	 * @param array<string, mixed> $config Page configuration.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function load( array $config ): void {
 		$this->fields   = (array) ( $config['fields'] ?? [] );
@@ -270,6 +275,7 @@ final class Page {
 	 * settings, as it would be anywhere else.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function build(): void {
 		if ( 'deferred' !== $this->state ) {
@@ -295,6 +301,7 @@ final class Page {
 	 * Whether the screen has been built: always, for a page given it whole.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function is_built(): bool {
 		return 'built' === $this->state;
@@ -306,6 +313,7 @@ final class Page {
 	 * fields registered with them.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function serve_endpoints(): void {
 		// The route WordPress is serving, as rest_api_loaded() read it.
@@ -327,6 +335,7 @@ final class Page {
 	 * @param string $key Setting key.
 	 *
 	 * @return Field
+	 * @since 1.0.0
 	 */
 	private function setting( string $key ): Field {
 		if ( null === $this->resolved ) {
@@ -362,6 +371,7 @@ final class Page {
 	 * @param array<string, array<string, mixed>> $fields Field configuration.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
 	 */
 	private function apply_section_badges( array $fields ): array {
 		foreach ( $this->sections as $slug => $section ) {
@@ -390,6 +400,7 @@ final class Page {
 	 * @param Context $store The store to wrap.
 	 *
 	 * @return Context
+	 * @since 1.0.0
 	 */
 	private function decorate( Context $store ): Context {
 		return new ConstantContext(
@@ -404,6 +415,7 @@ final class Page {
 	 * @param array<string, mixed> $config Supplied configuration.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	private function defaults( array $config ): array {
 		$config = array_merge(
@@ -469,6 +481,7 @@ final class Page {
 	 * @param array<string, mixed> $tabs Raw tabs.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
 	 */
 	private function parse_tabs( array $tabs ): array {
 		$parsed = [];
@@ -498,6 +511,7 @@ final class Page {
 	 * @param array<string, array<string, mixed>> $tabs Parsed tabs.
 	 *
 	 * @return array<string, array<string, array<string, mixed>>>
+	 * @since 1.0.0
 	 */
 	private function parse_subpages( array $tabs ): array {
 		$parsed = [];
@@ -525,6 +539,7 @@ final class Page {
 	 * @param string $tab Tab slug.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
 	 */
 	public function get_subpages( string $tab ): array {
 		$this->build();
@@ -539,6 +554,7 @@ final class Page {
 	 * @param string $tab     Tab slug.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function section_subpage( string $section, string $tab ): string {
 		$subpage = sanitize_key( (string) ( $this->sections[ $section ]['subpage'] ?? '' ) );
@@ -554,6 +570,7 @@ final class Page {
 	 *                             tab itself), or null for all of them.
 	 *
 	 * @return FieldSet
+	 * @since 1.0.0
 	 */
 	private function set( string $tab = '', ?string $subpage = null ): FieldSet {
 		$this->build();
@@ -582,6 +599,7 @@ final class Page {
 	 *                             itself), or null for the whole tab.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
 	 */
 	private function fields_for_tab( string $tab, ?string $subpage = null ): array {
 		$this->build();
@@ -610,6 +628,7 @@ final class Page {
 	 * The tab currently being viewed.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function current_tab(): string {
 		$this->build();
@@ -628,6 +647,7 @@ final class Page {
 	 * @param string $tab The tab being viewed.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function current_subpage( string $tab ): string {
 		$arg = (string) $this->config['subpage_arg'];
@@ -643,6 +663,7 @@ final class Page {
 	 * The name of the hidden input carrying the submitted subpage.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function subpage_input(): string {
 		return sanitize_key( $this->id . '_subpage' );
@@ -655,6 +676,7 @@ final class Page {
 	 * submission, not a value to store.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function tab_input(): string {
 		return sanitize_key( $this->id . '_tab' );
@@ -666,6 +688,7 @@ final class Page {
 	 * @param array<string, string> $args Extra query arguments.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function page_url( array $args = [] ): string {
 		$parent = (string) $this->config['parent_slug'];
@@ -697,6 +720,7 @@ final class Page {
 	 * @param string $subpage One of its pages; empty for the tab itself.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function url( string $tab = '', string $subpage = '' ): string {
 		return $this->page_url(
@@ -711,6 +735,7 @@ final class Page {
 	 * Get this page's identifier.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function get_id(): string {
 		return $this->id;
@@ -727,6 +752,7 @@ final class Page {
 	 * @param mixed  $fallback Returned when absent.
 	 *
 	 * @return mixed
+	 * @since 1.0.0
 	 */
 	public function get_config( string $key, mixed $fallback = null ): mixed {
 		if ( ! in_array( $key, self::REGISTRATION, true ) ) {
@@ -745,6 +771,7 @@ final class Page {
 	 * up silently attached to nothing.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function get_hook_suffix(): string {
 		return $this->hook_suffix;
@@ -754,6 +781,7 @@ final class Page {
 	 * Get the option name these settings live under.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function get_option_name(): string {
 		return (string) $this->config['option_name'];
@@ -769,6 +797,7 @@ final class Page {
 	 * wrong thing.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private static function declare_config_keys(): void {
 		static $declared = false;

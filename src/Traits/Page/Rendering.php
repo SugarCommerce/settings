@@ -28,6 +28,8 @@ use SugarCommerce\Settings\Subpage;
  * Drawing the page: tabs, the form, sections and cards, rows and their refusals.
  *
  * Part of Page: only the class uses it.
+ *
+ * @since 1.0.0
  */
 trait Rendering {
 
@@ -35,6 +37,7 @@ trait Rendering {
 	 * Render the settings page.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function render_page(): void {
 		if ( ! current_user_can( (string) $this->config['capability'] ) ) {
@@ -113,6 +116,7 @@ trait Rendering {
 	 * @param string $subpage The subpage of it being shown, or ''.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function render_sidebar_page( string $tab, string $subpage = '' ): void {
 		$title = (string) ( '' !== (string) $this->config['header_title'] ? $this->config['header_title'] : $this->config['page_title'] );
@@ -164,6 +168,7 @@ trait Rendering {
 	 * @param string $subpage The subpage of it being shown, or ''.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function render_form( string $tab, bool $saved, string $subpage = '' ): void {
 		printf( '<form method="post" action="%s">', esc_url( admin_url( 'options.php' ) ) );
@@ -215,6 +220,7 @@ trait Rendering {
 	 * @param string $subpage The subpage.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function subpage_header( string $tab, string $subpage ): string {
 		$config  = (array) ( $this->subpages[ $tab ][ $subpage ] ?? [] );
@@ -237,6 +243,7 @@ trait Rendering {
 	 * @param FieldSet $set A tab's fields.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private static function saves( FieldSet $set ): bool {
 		foreach ( $set->fields() as $field ) {
@@ -259,6 +266,7 @@ trait Rendering {
 	 * notices are registered under the same slug and are not about a field.
 	 *
 	 * @return array<string, string> Keyed by field.
+	 * @since 1.0.0
 	 */
 	private function field_errors(): array {
 		$errors = [];
@@ -285,6 +293,7 @@ trait Rendering {
 	 * @param string                $subpage The subpage being shown, or ''.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function render_sections( string $tab, array $errors, string $subpage = '' ): void {
 		$set    = $this->set( $tab, $subpage );
@@ -378,6 +387,7 @@ trait Rendering {
 	 * @param string               $tab     The tab being drawn.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	private function is_note_on( string $slug, array $section, string $tab ): bool {
 		if ( '' === trim( (string) ( $section['description'] ?? '' ) ) ) {
@@ -409,6 +419,7 @@ trait Rendering {
 	 * @param array<string, string> $errors Messages from the last save, keyed by field.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function render_table( FieldSet $set, array $fields, string $scope, array $errors ): void {
 		$layout = Sections::split( $fields );
@@ -449,6 +460,7 @@ trait Rendering {
 	 * @param array<string, string> $errors Messages from the last save, keyed by field.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function render_rows( FieldSet $set, array $fields, array $errors ): void {
 		echo '<table class="form-table" role="presentation"><tbody>';
@@ -524,6 +536,7 @@ trait Rendering {
 	 * a vertical menu.
 	 *
 	 * @return array<string, array{label: string, url: string, icon: string}>
+	 * @since 1.0.0
 	 */
 	private function tab_links(): array {
 		$links = [];

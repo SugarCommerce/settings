@@ -18,6 +18,8 @@ use SugarCommerce\Fields\Value;
  * A setting read as the kind of value it is: on or off, a list, a number, a page.
  *
  * Part of Options: only the class uses it.
+ *
+ * @since 1.0.0
  */
 trait Readers {
 
@@ -30,6 +32,7 @@ trait Readers {
 	 * @param string $key The setting.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function is_on( string $key ): bool {
 		return Value::is_on( $this->get( $key, false ) );
@@ -42,6 +45,7 @@ trait Readers {
 	 * @param string $option The choice.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function includes( string $key, string $option ): bool {
 		return Value::includes( $this->get( $key, [] ), $option );
@@ -53,6 +57,7 @@ trait Readers {
 	 * @param string $key The setting.
 	 *
 	 * @return string[]
+	 * @since 1.0.0
 	 */
 	public function list( string $key ): array {
 		return Value::list( $this->get( $key, [] ) );
@@ -64,6 +69,7 @@ trait Readers {
 	 * @param string $key The setting.
 	 *
 	 * @return int[]
+	 * @since 1.0.0
 	 */
 	public function ids( string $key ): array {
 		return Value::ids( $this->get( $key, [] ) );
@@ -80,6 +86,7 @@ trait Readers {
 	 * @param int    $fallback Returned when there is no whole number.
 	 *
 	 * @return int
+	 * @since 1.0.0
 	 */
 	public function int( string $key, int $fallback = 0 ): int {
 		$value = $this->get( $key, $fallback );
@@ -109,6 +116,7 @@ trait Readers {
 	 * @param string $fallback Returned when there is no text.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function string( string $key, string $fallback = '' ): string {
 		$value = $this->get( $key, $fallback );
@@ -122,6 +130,7 @@ trait Readers {
 	 * @param string $key The setting.
 	 *
 	 * @return int 0 when none is set.
+	 * @since 1.0.0
 	 */
 	public function page_id( string $key ): int {
 		return Value::id( $this->get( $key, 0 ) );
@@ -134,6 +143,7 @@ trait Readers {
 	 * @param string $fallback Returned when none is set.
 	 *
 	 * @return string The page's address, the fallback, or the home page.
+	 * @since 1.0.0
 	 */
 	public function page_url( string $key, string $fallback = '' ): string {
 		return Value::url( $this->get( $key, 0 ), $fallback );
@@ -150,6 +160,7 @@ trait Readers {
 	 * @param string $key The setting.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function is_page( string $key ): bool {
 		return Value::is_viewing( $this->get( $key, 0 ) );

@@ -18,6 +18,8 @@ use SugarCommerce\Notices\Notices;
  * Export, import and reset: the screen's tools and the requests they send.
  *
  * Part of Page: only the class uses it.
+ *
+ * @since 1.0.0
  */
 trait Tools {
 
@@ -38,6 +40,7 @@ trait Tools {
 	 * @param \WP_Screen $screen   The current screen.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	public function render_screen_tools( string $settings, $screen ): string {
 		if ( '' === $this->hook_suffix || ! is_object( $screen ) || $this->hook_suffix !== ( $screen->id ?? '' ) ) {
@@ -88,6 +91,7 @@ trait Tools {
 	 * @param string $controls    The controls themselves.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function tool( string $title, string $description, string $controls ): string {
 		// A fieldset with a legend, because these are groups of controls and
@@ -118,6 +122,7 @@ trait Tools {
 	 * @param string $confirm Optional confirmation prompt.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function action_form( string $action, string $label, string $classes, string $confirm = '' ): string {
 		return sprintf(
@@ -141,6 +146,7 @@ trait Tools {
 	 * The import form, which needs a file input.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function import_form(): string {
 		// core's own import form, from wp_import_upload_form(): a
@@ -181,6 +187,7 @@ trait Tools {
 	 * @param string $action Operation name.
 	 *
 	 * @return string
+	 * @since 1.0.0
 	 */
 	private function action_slug( string $action ): string {
 		return sanitize_key( $this->id . '_' . $action );
@@ -190,6 +197,7 @@ trait Tools {
 	 * Send the settings as a JSON download.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function handle_export(): void {
 		$this->authorize( 'export' );
@@ -214,6 +222,7 @@ trait Tools {
 	 * asserting on.
 	 *
 	 * @return array<string, mixed>
+	 * @since 1.0.0
 	 */
 	public function export_payload(): array {
 		$this->build();
@@ -246,6 +255,7 @@ trait Tools {
 	 * @param array<string, mixed> $field The field.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function is_credential( string $key, array $field ): bool {
 		if ( ! empty( $field['encrypted'] ) || 'password' === ( $field['type'] ?? '' ) ) {
@@ -261,6 +271,7 @@ trait Tools {
 	 * Read settings back from an uploaded file.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function handle_import(): void {
 		$this->authorize( 'import' );
@@ -292,6 +303,7 @@ trait Tools {
 	 * @param mixed $decoded The decoded file contents.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function apply_import( mixed $decoded ): void {
 		$this->build();
@@ -342,6 +354,7 @@ trait Tools {
 	 * Reset a tab's settings to their defaults.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	public function handle_reset(): void {
 		$this->authorize( 'reset' );
@@ -378,6 +391,7 @@ trait Tools {
 	 * @param string $action Operation name.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function authorize( string $action ): void {
 		check_admin_referer( $this->action_slug( $action ) );
@@ -399,6 +413,7 @@ trait Tools {
 	 * @param string $type    Notice type.
 	 *
 	 * @return void
+	 * @since 1.0.0
 	 */
 	private function redirect_with_notice( string $message, string $type ): void {
 		Notices::flash( (string) $this->config['option_name'], $message, $type );

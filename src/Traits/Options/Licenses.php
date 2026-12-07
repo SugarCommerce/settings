@@ -16,6 +16,8 @@ namespace SugarCommerce\Settings\Traits\Options;
  * A licence field's key, status and expiry.
  *
  * Part of Options: only the class uses it.
+ *
+ * @since 1.0.0
  */
 trait Licenses {
 
@@ -25,6 +27,7 @@ trait Licenses {
 	 * @param string $key The setting.
 	 *
 	 * @return array{key: string, status: string, expiry: string}
+	 * @since 1.0.0
 	 */
 	public function license( string $key ): array {
 		$value = $this->get( $key, [] );
@@ -46,6 +49,7 @@ trait Licenses {
 	 * @param string $key The setting.
 	 *
 	 * @return bool
+	 * @since 1.0.0
 	 */
 	public function is_license_active( string $key ): bool {
 		return 'active' === $this->license( $key )['status'];
@@ -62,6 +66,7 @@ trait Licenses {
 	 * @param string $expiry A new expiry, or empty to keep the one stored.
 	 *
 	 * @return bool False for a status that is not one of the four.
+	 * @since 1.0.0
 	 */
 	public function update_license_status( string $key, string $status, string $expiry = '' ): bool {
 		if ( ! in_array( $status, self::LICENSE_STATUSES, true ) ) {
