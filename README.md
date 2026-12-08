@@ -471,7 +471,7 @@ the screen the redirect lands on.
 ## Requirements
 
 * PHP 8.3 or later
-* WordPress 7.1 or later
+* WordPress 7.2 or later
 * `sugarcommerce/fields` and `sugarcommerce/notices`
 
 ## License
