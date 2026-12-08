@@ -427,9 +427,11 @@ final class Schema {
 			}
 		}
 
+		// The currency as said -- a Closure is asked when the box is drawn
+		// or saved, not now, while the screen is being taken in.
 		if ( 'money' === $type && 'money' === $box ) {
 			$field['minor']    = true;
-			$field['currency'] = self::currency( $setting );
+			$field['currency'] = $setting['currency'] ?? '';
 		}
 
 		if ( isset( $setting['options'] ) && ! isset( $field['options'] ) && in_array( $type, [ 'enum', 'list' ], true ) ) {

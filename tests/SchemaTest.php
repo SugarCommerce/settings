@@ -196,7 +196,13 @@ final class SchemaTest extends TestCase {
 		$money = Schema::field( [ 'type' => 'money' ], [ 'type' => 'money', 'currency' => 'eur', 'min' => 0 ] );
 
 		$this->assertTrue( $money['minor'] );
-		$this->assertSame( 'EUR', $money['currency'] );
+		$this->assertSame( 'eur', $money['currency'] );
+
+		// A currency worked out is handed on to be asked when the box is
+		// drawn or saved, not while the screen is taken in.
+		$asked = static fn(): string => 'GBP';
+
+		$this->assertSame( $asked, Schema::field( [ 'type' => 'money' ], [ 'type' => 'money', 'currency' => $asked ] )['currency'] );
 		$this->assertArrayNotHasKey( 'sanitize_callback', $money );
 
 		// A box that reads no limits is given none.

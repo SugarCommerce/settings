@@ -232,4 +232,50 @@ final class TypedSettingsTest extends TestCase {
 
 		$this->assertSame( 45, $page->get_value( 'days' ) );
 	}
+
+	/**
+	 * A setting read while the screen's fields are taken in -- a default
+	 * worked out from another -- is answered from the settings, and does
+	 * not leave a field set made of half the fields, untyped, for every
+	 * write after it.
+	 */
+	public function test_a_read_while_the_screen_is_taken_in_leaves_the_boxes_typed(): void {
+		$page = Page::register(
+			'sf_typed',
+			[
+				'option_name' => 'sf_typed',
+				'menu_slug'   => 'sf-typed',
+				'settings'    => [
+					'base' => [
+						'type'    => 'int',
+						'default' => 5,
+					],
+					'days' => [
+						'type'    => 'int',
+						'default' => static fn(): int => Page::get( 'sf_typed' )->get_value( 'base' ) + 1,
+						'max'     => 365,
+					],
+				],
+				'screen'      => static fn(): array => [
+					'tabs'   => [ 'one' => 'One' ],
+					'fields' => [
+						'base' => [
+							'type' => 'number',
+							'tab'  => 'one',
+						],
+						'days' => [
+							'type' => 'number',
+							'tab'  => 'one',
+						],
+					],
+				],
+			]
+		);
+
+		$this->assertSame( 365, $page->get_field( 'days' )['max'] );
+		$this->assertSame( 6, $page->get_value( 'days' ) );
+		$this->assertFalse( $page->set_value( 'days', 900 ) );
+		$this->assertTrue( $page->set_value( 'days', 30 ) );
+		$this->assertSame( 30, $page->get_value( 'days' ) );
+	}
 }

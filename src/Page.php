@@ -284,17 +284,21 @@ final class Page {
 
 		$this->state = 'building';
 
+		// Building until the fields are in place, not only until the
+		// screen's callable returns: a setting read while they are taken
+		// in -- a money box's currency, a default worked out -- is answered
+		// from the settings, and never builds a field set from half of
+		// them, which would be kept for the rest of the request.
 		try {
-			$screen = (array) call_user_func( $this->screen );
+			$screen       = (array) call_user_func( $this->screen );
+			$this->screen = null;
+			$config       = array_merge( $this->config, $screen );
+			$this->config = $this->defaults( $config );
+
+			$this->load( $config );
 		} finally {
 			$this->state = 'built';
 		}
-
-		$this->screen = null;
-		$config       = array_merge( $this->config, $screen );
-		$this->config = $this->defaults( $config );
-
-		$this->load( $config );
 	}
 
 	/**
@@ -425,9 +429,13 @@ final class Page {
 			return $fields;
 		}
 
+		// As said, a default worked out left unworked: the box needs only
+		// the type and its limits.
+		$definitions = $this->definitions();
+
 		foreach ( $fields as $key => $field ) {
 			if ( is_array( $field ) ) {
-				$fields[ $key ] = Schema::field( $field, $this->definition( (string) $key ) );
+				$fields[ $key ] = Schema::field( $field, (array) ( $definitions[ (string) $key ] ?? [] ) );
 			}
 		}
 
