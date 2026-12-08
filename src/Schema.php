@@ -451,7 +451,7 @@ final class Schema {
 		$own = $field['validate'] ?? null;
 
 		$field['validate'] = static function ( $value, $box = null ) use ( $setting, $own ) {
-			$options = $box instanceof Field ? self::options( $box->get( 'options', [] ) ) : [];
+			$options = $box instanceof Field ? $box->options() : [];
 			$problem = self::problem( $setting, $value, $options );
 
 			if ( '' !== $problem ) {
@@ -594,7 +594,7 @@ final class Schema {
 
 	/**
 	 * A list of options as the values they stand for: a plain list's
-	 * items, a map's keys.
+	 * items, a map's keys, a group's options.
 	 *
 	 * @param array<int|string, mixed> $options The options.
 	 *
@@ -606,23 +606,21 @@ final class Schema {
 			return array_map( 'strval', $options );
 		}
 
-		return array_map( 'strval', array_keys( $options ) );
-	}
+		$keys = [];
 
-	/**
-	 * A box's options, whatever it was given them as.
-	 *
-	 * @param mixed $options A list, a map, or a callable giving either.
-	 *
-	 * @return array<int|string, mixed>
-	 * @since 1.0.0
-	 */
-	private static function options( mixed $options ): array {
-		if ( is_callable( $options ) && ! is_string( $options ) ) {
-			$options = $options();
+		foreach ( $options as $value => $label ) {
+			// A group of options, under its heading; an option drawn with
+			// more than its label (a card's) is one option.
+			if ( is_array( $label ) && ! isset( $label['label'] ) && ! isset( $label['title'] ) ) {
+				$keys = array_merge( $keys, self::keys( $label ) );
+
+				continue;
+			}
+
+			$keys[] = (string) $value;
 		}
 
-		return is_array( $options ) ? $options : [];
+		return $keys;
 	}
 
 	/**

@@ -143,6 +143,12 @@ final class SchemaTest extends TestCase {
 		$this->assertSame( 'Choose one of the options.', Schema::problem( $enum, 'table' ) );
 		$this->assertSame( '', Schema::problem( $enum, 'list' ) );
 
+		// Grouped under headings, and drawn as cards with more than a
+		// label: each is one option.
+		$this->assertSame( '', Schema::problem( [ 'type' => 'enum' ], 'eu', [ 'Europe' => [ 'eu' => 'EU' ], 'Asia' => [ 'jp' => 'JP' ] ] ) );
+		$this->assertSame( 'Choose one of the options.', Schema::problem( [ 'type' => 'enum' ], 'Europe', [ 'Europe' => [ 'eu' => 'EU' ] ] ) );
+		$this->assertSame( '', Schema::problem( [ 'type' => 'enum' ], 'card', [ 'card' => [ 'label' => 'Card', 'description' => 'Pay by card' ] ] ) );
+
 		// The box's own options, where the setting lists none.
 		$this->assertSame( 'Choose one of the options.', Schema::problem( [ 'type' => 'enum' ], 'c', [ 'a' => 'A', 'b' => 'B' ] ) );
 		$this->assertSame( '', Schema::problem( [ 'type' => 'enum' ], 'b', [ 'a' => 'A', 'b' => 'B' ] ) );
