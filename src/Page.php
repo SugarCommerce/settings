@@ -264,7 +264,7 @@ final class Page {
 		$this->tabs     = $this->parse_tabs( (array) ( $config['tabs'] ?? [] ) );
 		$this->sections = (array) ( $config['sections'] ?? [] );
 		$this->subpages = $this->parse_subpages( $this->tabs );
-		$this->fields   = $this->apply_section_badges( $this->fields );
+		$this->fields   = $this->apply_schema( $this->apply_section_badges( $this->fields ) );
 	}
 
 	/**
@@ -329,8 +329,8 @@ final class Page {
 	 * built: its entry in `settings` -- `default`, `encrypted`, `constant`,
 	 * `use_constant`, `type` -- or nothing for a setting it does not name.
 	 *
-	 * A Closure as the default is called the first time the default is
-	 * wanted, and its answer kept.
+	 * The `type` here is what the value is (Schema), not a box: the field
+	 * a read is made through is a text box, which reads any value.
 	 *
 	 * @param string $key Setting key.
 	 *
@@ -338,22 +338,100 @@ final class Page {
 	 * @since 1.0.0
 	 */
 	private function setting( string $key ): Field {
+		$config = $this->definition( $key );
+		$types  = new Types();
+		$type   = (string) ( $config['type'] ?? 'text' );
+
+		// A value's type and its limits are Schema's, and no box reads them.
+		if ( '' !== Schema::type( $config ) ) {
+			$type   = 'text';
+			$config = array_diff_key( $config, array_flip( [ 'type', 'min', 'max', 'options', 'unit', 'currency' ] ) );
+		}
+
+		return new Field( $key, $types->get( $types->has( $type ) ? $type : 'text' ), $config );
+	}
+
+	/**
+	 * One setting's entry in `settings`: its default, its type and the
+	 * limits on it (Schema), its encryption, its constant. Empty for a
+	 * setting it does not name.
+	 *
+	 * A Closure as the default is called the first time the default is
+	 * wanted, and its answer kept.
+	 *
+	 * @param string $key Setting key.
+	 *
+	 * @return array<string, mixed>
+	 * @since 1.0.0
+	 */
+	public function definition( string $key ): array {
+		$config = (array) ( $this->definitions()[ $key ] ?? [] );
+
+		if ( ( $config['default'] ?? null ) instanceof \Closure ) {
+			$config['default']                 = ( $config['default'] )();
+			$this->resolved[ $key ]['default'] = $config['default'];
+		}
+
+		return $config;
+	}
+
+	/**
+	 * Every setting's entry in `settings`, resolved once.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
+	 */
+	private function definitions(): array {
 		if ( null === $this->resolved ) {
 			$settings       = is_callable( $this->settings ) ? call_user_func( $this->settings ) : $this->settings;
 			$this->resolved = is_array( $settings ) ? $settings : [];
 		}
 
-		$config = (array) ( $this->resolved[ $key ] ?? [] );
+		return $this->resolved;
+	}
 
-		if ( ( $config['default'] ?? null ) instanceof \Closure ) {
-			$config['default']                   = ( $config['default'] )();
-			$this->resolved[ $key ]['default'] = $config['default'];
+	/**
+	 * A value read as its setting's type (Schema::cast()): as it is for a
+	 * setting that says none.
+	 *
+	 * @param string $key      Setting key.
+	 * @param mixed  $value    The value.
+	 * @param mixed  $fallback What stands in for nothing.
+	 *
+	 * @return mixed
+	 * @since 1.0.0
+	 */
+	public function typed( string $key, mixed $value, mixed $fallback = null ): mixed {
+		$setting = $this->definition( $key );
+
+		if ( '' === Schema::type( $setting ) ) {
+			return $value;
 		}
 
-		$types = new Types();
-		$type  = (string) ( $config['type'] ?? 'text' );
+		return null === $value || '' === $value ? Schema::cast( $setting, null, $fallback ) : Schema::cast( $setting, $value, $fallback );
+	}
 
-		return new Field( $key, $types->get( $types->has( $type ) ? $type : 'text' ), $config );
+	/**
+	 * Each box told what its setting says (Schema::field()): its limits,
+	 * its currency, the check a save puts it to.
+	 *
+	 * @param array<string, array<string, mixed>> $fields Field configuration.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
+	 */
+	private function apply_schema( array $fields ): array {
+		if ( null === $this->settings ) {
+			return $fields;
+		}
+
+		foreach ( $fields as $key => $field ) {
+			if ( is_array( $field ) ) {
+				$fields[ $key ] = Schema::field( $field, $this->definition( (string) $key ) );
+			}
+		}
+
+		return $fields;
 	}
 
 	/**

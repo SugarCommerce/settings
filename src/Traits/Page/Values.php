@@ -44,6 +44,10 @@ trait Values {
 	 * `settings` say of the key -- its default, its encryption, its
 	 * constant -- and the screen is not built for it.
 	 *
+	 * A setting whose `settings` say its `type` is read as that type
+	 * (Schema::cast()): within its limits, the default for a value that
+	 * cannot be read as it, the fallback only where there is no default.
+	 *
 	 * @param string $field_key Field key.
 	 * @param mixed  $fallback  Returned when the field has no value and no default.
 	 *
@@ -56,7 +60,7 @@ trait Values {
 			$value = $this->context->read( 0, $field );
 			$value = null === $value || '' === $value ? $field->get( 'default' ) : $value;
 
-			return null === $value || '' === $value ? $fallback : $value;
+			return $this->typed( $field_key, null === $value || '' === $value ? null : $value, $fallback ) ?? $fallback;
 		}
 
 		$field = $this->set()->field( $field_key );
@@ -67,7 +71,7 @@ trait Values {
 
 		$value = $field->value();
 
-		return null === $value || '' === $value ? $fallback : $value;
+		return $this->typed( $field_key, null === $value || '' === $value ? null : $value, $fallback ) ?? $fallback;
 	}
 
 	/**
@@ -83,10 +87,15 @@ trait Values {
 	 * Targeted rather than going through FieldSet::save(), which iterates
 	 * every field in the set and deletes the ones absent from its input.
 	 *
+	 * A value the field refuses -- not of its setting's type, outside its
+	 * limits, failing its own `validate` -- is not written, and what is
+	 * stored stays: the save that follows would keep the stored value
+	 * anyway, and it is this write's value it would find staged there.
+	 *
 	 * @param string $field_key The field.
 	 * @param mixed  $value     What to store.
 	 *
-	 * @return bool False when there is no such field.
+	 * @return bool False when there is no such field, or it refused the value.
 	 * @since 1.0.0
 	 */
 	public function set_value( string $field_key, mixed $value ): bool {
@@ -94,7 +103,7 @@ trait Values {
 		// deferred screen is built for it.
 		$field = $this->set()->field( $field_key );
 
-		if ( null === $field ) {
+		if ( null === $field || '' !== $this->refusal( $field, $value ) ) {
 			return false;
 		}
 
@@ -102,6 +111,28 @@ trait Values {
 		$this->options->save();
 
 		return true;
+	}
+
+	/**
+	 * Why a field would refuse a value written from code: '' when it would
+	 * not. The field's own cleaning, or its `sanitize_callback`, then its
+	 * type's check, as a save makes them; empty is the field's to allow.
+	 *
+	 * @param Field $field The field.
+	 * @param mixed $value What is to be written.
+	 *
+	 * @return string
+	 * @since 1.0.0
+	 */
+	private function refusal( Field $field, mixed $value ): string {
+		$override = $field->get( 'sanitize_callback' );
+		$clean    = is_callable( $override ) ? $override( $value, $field ) : $field->type()->sanitize( $value, $field );
+
+		if ( null === $clean || '' === $clean || [] === $clean ) {
+			return '';
+		}
+
+		return $field->type()->validate( $clean, $field );
 	}
 
 	/**

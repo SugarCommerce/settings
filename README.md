@@ -241,6 +241,48 @@ field on the tab is saved, and after the redirect the message appears as an
 error notice at the top of the page — in place of "Settings saved." — and
 again under the field itself.
 
+### Typed settings
+
+A setting's entry in `settings` can say what its value is, once, so the save,
+every read and the box agree (`Schema`):
+
+```php
+'settings' => [
+	'days_to_pay' => [ 'type' => 'int', 'default' => 14, 'min' => 0, 'max' => 365 ],
+	'reminder'    => [ 'type' => 'duration', 'unit' => 'days', 'default' => 7 ],
+	'enabled'     => [ 'type' => 'bool', 'default' => true ],
+	'minimum'     => [ 'type' => 'money', 'default' => 0, 'min' => 0, 'currency' => fn() => my_plugin_currency() ],
+	'layout'      => [ 'type' => 'enum', 'default' => 'grid' ],
+	'places'      => [ 'type' => 'list', 'default' => [ 'checkout' ] ],
+	'contact'     => [ 'type' => 'email' ],
+],
+```
+
+The types are `bool`, `int`, `float`, `percent` (0 to 100 unless `min` and
+`max` say otherwise), `duration` (a whole number of a `unit`, never below
+nought), `money` (minor units of a `currency`, a code or a Closure), `string`
+(`min` and `max` its length), `email`, `url` (http or https), `enum` (one of
+its `options`, or the box's), `list` (several of them; `min` and `max` how
+many) and `array`.
+
+* **Read** -- `get_value()`, `Options::get()` once the page is registered --
+  the value comes back as its type, within its limits: `"30"` is `30`, a
+  toggle's `"0"` is `false`. One that cannot be read as the type is the
+  default; with no default, the caller's fallback, as for an empty one.
+* **Saved** -- the box is given the limits (`min`, `max` on a number or a
+  money box; a money box is made `minor` in the currency), and a value not
+  of the type or outside them is refused under the box and the stored value
+  kept. A number is read from what was typed: 500 where 365 is the most is
+  refused, not stored as 365, and "thirty" is not stored as the least. A
+  choice the box does not list is refused, not dropped for the default. The
+  box's own `validate` runs after. `set_value()` refuses the same values,
+  and returns false.
+* `Schema::json()` is the value's JSON Schema, for a REST route or an
+  ability; `Schema::problem()` what is wrong with a value handed over from
+  outside the screen.
+
+A key with no `type` is read and saved as it always was.
+
 ## Appearance
 
 A page is drawn as WordPress draws its own: a heading and a form table per
