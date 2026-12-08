@@ -222,7 +222,7 @@ $options->is_email_enabled( 'email_receipt' );
 ```
 
 `email()` is the seam between the field and the email it edits: hand it to
-`Emails::add()`'s `settings`, and a part the owner left empty is left out so
+`SugarCommerce\Emails\Emails::add()`'s `settings`, and a part the owner left empty is left out so
 the email's own default stands in.
 
 ## Validation
