@@ -48,7 +48,7 @@
     },
     {
       "type": "path",
-      "url": "../security",
+      "url": "../media",
       "options": {
         "symlink": false
       }
@@ -70,6 +70,13 @@
     {
       "type": "path",
       "url": "../text",
+      "options": {
+        "symlink": false
+      }
+    },
+    {
+      "type": "path",
+      "url": "../encryption",
       "options": {
         "symlink": false
       }
