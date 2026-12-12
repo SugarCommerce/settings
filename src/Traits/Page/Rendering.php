@@ -23,6 +23,7 @@ use SugarCommerce\Fields\Utils\Runtime as FieldsRuntime;
 use SugarCommerce\Settings\Cards;
 use SugarCommerce\Settings\Sidebar;
 use SugarCommerce\Settings\Subpage;
+use SugarCommerce\Support\Arr;
 
 /**
  * Drawing the page: tabs, the form, sections and cards, rows and their refusals.
@@ -348,7 +349,7 @@ trait Rendering {
 
 		// A field no section claimed still has to appear, or a typo in a
 		// section name silently removes it from the page.
-		$loose = array_diff_key( $fields, array_flip( $shown ) );
+		$loose = Arr::except( $fields, $shown );
 
 		if ( [] === $loose ) {
 			return;

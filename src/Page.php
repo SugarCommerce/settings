@@ -28,6 +28,7 @@ use SugarCommerce\Settings\Traits\Page\Saving;
 use SugarCommerce\Settings\Traits\Page\Rendering;
 use SugarCommerce\Settings\Traits\Page\Tools;
 use SugarCommerce\Settings\Traits\Page\Values;
+use SugarCommerce\Support\Arr;
 
 /**
  * Registers a tabbed settings page backed by a single option.
@@ -349,7 +350,7 @@ final class Page {
 		// A value's type and its limits are Schema's, and no box reads them.
 		if ( '' !== Schema::type( $config ) ) {
 			$type   = 'text';
-			$config = array_diff_key( $config, array_flip( [ 'type', 'min', 'max', 'options', 'unit', 'currency' ] ) );
+			$config = Arr::except( $config, [ 'type', 'min', 'max', 'options', 'unit', 'currency' ] );
 		}
 
 		return new Field( $key, $types->get( $types->has( $type ) ? $type : 'text' ), $config );

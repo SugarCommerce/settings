@@ -13,7 +13,8 @@
   "require": {
     "php": ">=8.3",
     "sugarcommerce/fields": "dev-main",
-    "sugarcommerce/notices": "dev-main"
+    "sugarcommerce/notices": "dev-main",
+    "sugarcommerce/support": "dev-main"
   },
   "require-dev": {
     "phpcompatibility/phpcompatibility-wp": "^2.1",
@@ -77,6 +78,13 @@
     {
       "type": "path",
       "url": "../encryption",
+      "options": {
+        "symlink": false
+      }
+    },
+    {
+      "type": "path",
+      "url": "../support",
       "options": {
         "symlink": false
       }
