@@ -63,6 +63,14 @@ if ( ! function_exists( 'esc_url_raw' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	// Core's is parse_url() made to answer alike on every PHP version; a
+	// test runs on one.
+	function wp_parse_url( $url, $component = -1 ) {
+		return parse_url( (string) $url, $component );
+	}
+}
+
 if ( ! function_exists( 'wp_kses_post' ) ) {
 	function wp_kses_post( $text ) {
 		return strip_tags( (string) $text, '<a><p><strong><em><br><ul><ol><li><code>' );

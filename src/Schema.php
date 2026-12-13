@@ -766,7 +766,7 @@ final class Schema {
 	 * @since 1.0.0
 	 */
 	private static function is_url( string $url ): bool {
-		$parts = parse_url( $url );
+		$parts = wp_parse_url( $url );
 
 		return is_array( $parts )
 			&& in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), [ 'http', 'https' ], true )
