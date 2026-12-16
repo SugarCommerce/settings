@@ -93,6 +93,49 @@ final class SetValueTest extends TestCase {
 	}
 
 	/**
+	 * A field nobody can change keeps what it holds when another is written.
+	 *
+	 * set_value() hands the option back whole, and a field set skips a locked
+	 * field: with nothing to start from, skipping it was losing it.
+	 */
+	public function test_writing_one_field_keeps_what_a_locked_one_holds(): void {
+		define( 'SF_LOCKED_KEY', 'from wp-config.php' );
+
+		$stored = [
+			'plain'    => 'first',
+			'disabled' => 'kept',
+			'readonly' => 'kept',
+			'badged'   => 'kept',
+			'constant' => 'kept',
+		];
+
+		$GLOBALS['fk_options']['sf_locked'] = $stored;
+
+		$page = new Page(
+			'sf_locked',
+			[
+				'option_name' => 'sf_locked',
+				'tabs'        => [ 'one' => 'One' ],
+				'fields'      => [
+					'plain'    => [ 'type' => 'text' ],
+					'disabled' => [ 'type' => 'text', 'disabled' => true ],
+					'readonly' => [ 'type' => 'text', 'readonly' => true ],
+					'badged'   => [ 'type' => 'text', 'badge' => 'Pro' ],
+					'constant' => [ 'type' => 'text', 'constant' => 'SF_LOCKED_KEY' ],
+				],
+			]
+		);
+
+		$this->assertTrue( $page->set_value( 'plain', 'changed' ) );
+		$this->assertSame( [ 'plain' => 'changed' ] + $stored, get_option( 'sf_locked' ) );
+
+		// A write that brings its own value for one does not change it.
+		update_option( 'sf_locked', array_fill_keys( array_keys( $stored ), 'forged' ) );
+
+		$this->assertSame( [ 'plain' => 'forged' ] + $stored, get_option( 'sf_locked' ) );
+	}
+
+	/**
 	 * Read before the page is registered, an encrypted value is still the
 	 * value.
 	 *

@@ -14,7 +14,9 @@ namespace SugarCommerce\Settings\Traits\Page;
 
 use SugarCommerce\Fields\Conditions;
 use SugarCommerce\Fields\Context\ArrayContext;
+use SugarCommerce\Fields\Context\ConstantContext;
 use SugarCommerce\Fields\FieldSet;
+use SugarCommerce\Fields\Support\Badge;
 
 /**
  * Registering the option and sanitizing a save: only the tab sent, refused values kept as typed.
@@ -120,7 +122,42 @@ trait Saving {
 		// eaten by the save that stores it.
 		$set->save( wp_slash( $input ) );
 
-		return $this->ordered_like_stored( $this->with_refused( $set, $collector->values() ) );
+		$values = '' === $tab ? $this->with_locked( $set, $collector->values() ) : $collector->values();
+
+		return $this->ordered_like_stored( $this->with_refused( $set, $values ) );
+	}
+
+	/**
+	 * The values a pass produced, with what a locked field holds put back.
+	 *
+	 * The field set writes nothing for a field nobody can change -- disabled,
+	 * read-only, under a badge, or with a constant standing in for it -- and
+	 * a whole-value write starts from none of the page's values, so such a
+	 * field's went missing: a helper that updated one setting, an import or a
+	 * reset of another tab threw away the settings of a lapsed licence, and
+	 * the stored key behind a constant in wp-config.php.
+	 *
+	 * @param FieldSet             $set    The set that has just saved.
+	 * @param array<string, mixed> $values The values it produced.
+	 *
+	 * @return array<string, mixed>
+	 * @since 1.0.0
+	 */
+	private function with_locked( FieldSet $set, array $values ): array {
+		$stored = $this->options->values();
+
+		foreach ( $set->fields() as $field ) {
+			$locked = (bool) $field->get( 'disabled' )
+				|| (bool) $field->get( 'readonly' )
+				|| Badge::locks( $field )
+				|| ( $this->context instanceof ConstantContext && $this->context->overrides( $field ) );
+
+			if ( $locked && array_key_exists( $field->key(), $stored ) ) {
+				$values[ $field->key() ] = $stored[ $field->key() ];
+			}
+		}
+
+		return $values;
 	}
 
 	/**
