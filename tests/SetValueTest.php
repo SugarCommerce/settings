@@ -136,6 +136,91 @@ final class SetValueTest extends TestCase {
 	}
 
 	/**
+	 * A setting shown by another's default is written while the other has
+	 * never been saved.
+	 *
+	 * The values written hold nothing for a setting nobody has saved, and a
+	 * condition read nothing as "not met": the write said it had worked and
+	 * the value was gone.
+	 */
+	public function test_a_value_shown_by_a_default_is_written(): void {
+		$page = new Page(
+			'sf_shown',
+			[
+				'option_name' => 'sf_shown',
+				'tabs'        => [ 'one' => 'One' ],
+				'fields'      => [
+					'mode'     => [
+						'type'    => 'select',
+						'options' => [
+							'live' => 'Live',
+							'test' => 'Test',
+						],
+						'default' => 'live',
+					],
+					'live_key' => [
+						'type'      => 'text',
+						'show_when' => [ 'mode' => 'live' ],
+					],
+					'test_key' => [
+						'type'      => 'text',
+						'show_when' => [ 'mode' => 'test' ],
+					],
+				],
+			]
+		);
+
+		$this->assertTrue( $page->set_value( 'live_key', 'pk_live' ) );
+		$this->assertSame( 'pk_live', $page->get_value( 'live_key' ) );
+
+		$page->set_value( 'test_key', 'pk_test' );
+
+		$this->assertSame( [ 'live_key' => 'pk_live' ], get_option( 'sf_shown' ), 'One the default hides is dropped, as a form save drops it.' );
+
+		$page->set_value( 'mode', 'test' );
+
+		$this->assertSame( [ 'mode' => 'test' ], get_option( 'sf_shown' ), 'And so is one a saved choice hides.' );
+	}
+
+	/**
+	 * A constant standing in for a setting decides what it shows, whatever
+	 * the option still holds for it.
+	 */
+	public function test_a_value_shown_by_a_constant_is_written(): void {
+		define( 'SF_SHOWN_MODE', 'live' );
+
+		$GLOBALS['fk_options']['sf_constant'] = [ 'mode' => 'test' ];
+
+		$page = new Page(
+			'sf_constant',
+			[
+				'option_name' => 'sf_constant',
+				'tabs'        => [ 'one' => 'One' ],
+				'fields'      => [
+					'mode'     => [
+						'type'     => 'text',
+						'constant' => 'SF_SHOWN_MODE',
+					],
+					'live_key' => [
+						'type'      => 'text',
+						'show_when' => [ 'mode' => 'live' ],
+					],
+				],
+			]
+		);
+
+		$page->set_value( 'live_key', 'pk_live' );
+
+		$this->assertSame(
+			[
+				'mode'     => 'test',
+				'live_key' => 'pk_live',
+			],
+			get_option( 'sf_constant' )
+		);
+	}
+
+	/**
 	 * Read before the page is registered, an encrypted value is still the
 	 * value.
 	 *

@@ -15,6 +15,7 @@ namespace SugarCommerce\Settings\Traits\Page;
 use SugarCommerce\Fields\Conditions;
 use SugarCommerce\Fields\Context\ArrayContext;
 use SugarCommerce\Fields\Context\ConstantContext;
+use SugarCommerce\Fields\Field;
 use SugarCommerce\Fields\FieldSet;
 use SugarCommerce\Fields\Support\Badge;
 
@@ -150,7 +151,7 @@ trait Saving {
 			$locked = (bool) $field->get( 'disabled' )
 				|| (bool) $field->get( 'readonly' )
 				|| Badge::locks( $field )
-				|| ( $this->context instanceof ConstantContext && $this->context->overrides( $field ) );
+				|| $this->is_overridden( $field );
 
 			if ( $locked && array_key_exists( $field->key(), $stored ) ) {
 				$values[ $field->key() ] = $stored[ $field->key() ];
@@ -263,7 +264,77 @@ trait Saving {
 			return $this->fields_for_tab( $tab, $subpage );
 		}
 
-		return array_intersect_key( $this->fields, $input );
+		return $this->without_met_conditions( array_intersect_key( $this->fields, $input ), $input );
+	}
+
+	/**
+	 * The fields of a whole-value write, with the condition taken off each
+	 * one that what a setting stands at shows.
+	 *
+	 * A condition is read from the values being written, which hold nothing
+	 * for a setting nobody has saved -- it is at its default -- and an old
+	 * value, if any, for one a constant stands in for. Read so, a field the
+	 * screen draws counted as hidden, and writing it dropped it.
+	 *
+	 * Only ever takes a condition off: a field the values themselves show is
+	 * written as it always was.
+	 *
+	 * @param array<string, array<string, mixed>> $fields The fields governed.
+	 * @param array<string, mixed>                $input  The values being sanitized.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 * @since 1.0.0
+	 */
+	private function without_met_conditions( array $fields, array $input ): array {
+		foreach ( $fields as $key => $field ) {
+			$conditions = Conditions::from( is_array( $field ) ? $field['show_when'] ?? $field['depends'] ?? [] : [] );
+
+			if ( $conditions->is_empty() || $conditions->are_met( $input ) ) {
+				continue;
+			}
+
+			if ( $conditions->are_met( $this->standing_values( $conditions->fields(), $input ) + $input ) ) {
+				unset( $fields[ $key ]['show_when'], $fields[ $key ]['depends'] );
+			}
+		}
+
+		return $fields;
+	}
+
+	/**
+	 * What each of some settings stands at, where the values being written
+	 * do not say: its default, or the constant standing in for it.
+	 *
+	 * @param string[]             $keys  The settings.
+	 * @param array<string, mixed> $input The values being sanitized.
+	 *
+	 * @return array<string, mixed>
+	 * @since 1.0.0
+	 */
+	private function standing_values( array $keys, array $input ): array {
+		$standing = [];
+
+		foreach ( $keys as $key ) {
+			$field = $this->set()->field( $key );
+
+			if ( null !== $field && ( ! array_key_exists( $key, $input ) || $this->is_overridden( $field ) ) ) {
+				$standing[ $key ] = $this->get_value( $key );
+			}
+		}
+
+		return $standing;
+	}
+
+	/**
+	 * Whether a constant stands in for a field.
+	 *
+	 * @param Field $field The field.
+	 *
+	 * @return bool
+	 * @since 1.0.0
+	 */
+	private function is_overridden( Field $field ): bool {
+		return $this->context instanceof ConstantContext && $this->context->overrides( $field );
 	}
 
 	/**
