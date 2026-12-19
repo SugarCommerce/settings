@@ -1,4 +1,4 @@
-# SugarCommerce Settings
+# Settings
 
 A settings page from a list of fields — the menu, the tabs, the saving and
 the sanitising included — and one reader for the settings it stores.
