@@ -1,6 +1,6 @@
 {
   "name": "sugarcommerce/settings",
-  "description": "A plugin's settings page from a list of fields, with its tabs, cards, saving, refusing and export, and one reader for its settings that works before the page exists.",
+  "description": "Settings pages for WordPress plugins, from a list of fields.",
   "homepage": "https://github.com/SugarCommerce/settings",
   "type": "library",
   "license": "GPL-2.0-or-later",
