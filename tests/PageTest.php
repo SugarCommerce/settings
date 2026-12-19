@@ -172,11 +172,11 @@ final class PageTest extends TestCase {
 
 		$this->assertSame( 42, $page->get_value( 'count' ) );
 
-		// Not a number at all: the type falls back to its own minimum rather
-		// than storing the string.
+		// Not a number at all: the type keeps nothing rather than the string
+		// (a number field left empty stays empty; it is not made its minimum).
 		$this->submit( $page, 'one', [ 'count' => 'not a number' ] );
 
-		$this->assertSame( 0, $page->get_value( 'count' ) );
+		$this->assertNull( $page->get_value( 'count' ) );
 	}
 
 	/**
@@ -1338,7 +1338,7 @@ final class PageTest extends TestCase {
 		// And a value its type cannot accept does not get stored as sent.
 		Page::options( 'sf_demo' )->update( 'count', 'thirteen' );
 
-		$this->assertSame( 0, $page->get_value( 'count' ) );
+		$this->assertNull( $page->get_value( 'count' ) );
 	}
 
 	/**

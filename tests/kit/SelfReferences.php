@@ -338,7 +338,7 @@ final class SelfReferences {
 		$tokens = self::tokens( $path );
 		$name   = '';
 
-		for ( $step = $index + 1; $step < count( $tokens ); $step ++ ) {
+		for ( $step = $index + 1; $step < count( $tokens ); $step++ ) {
 			$token = $tokens[ $step ];
 
 			if ( is_array( $token ) && in_array( $token[0], [ T_STRING, T_NAME_QUALIFIED, T_NS_SEPARATOR ], true ) ) {

@@ -58,16 +58,21 @@ if ( ! function_exists( 'esc_textarea' ) ) {
 }
 
 if ( ! function_exists( 'esc_url_raw' ) ) {
-	function esc_url_raw( $url ) {
-		return filter_var( (string) $url, FILTER_SANITIZE_URL ) ?: '';
+	function esc_url_raw( $url, $protocols = null ) {
+		$url = filter_var( (string) $url, FILTER_SANITIZE_URL ) ?: '';
+
+		// Core's rule that matters here: a scheme not on the list is no URL.
+		if ( preg_match( '/^([a-z][a-z0-9+.-]*):/i', $url, $scheme ) && ! in_array( strtolower( $scheme[1] ), $protocols ?? wp_allowed_protocols(), true ) ) {
+			return '';
+		}
+
+		return $url;
 	}
 }
 
-if ( ! function_exists( 'wp_parse_url' ) ) {
-	// Core's is parse_url() made to answer alike on every PHP version; a
-	// test runs on one.
-	function wp_parse_url( $url, $component = -1 ) {
-		return parse_url( (string) $url, $component );
+if ( ! function_exists( 'wp_allowed_protocols' ) ) {
+	function wp_allowed_protocols() {
+		return [ 'http', 'https', 'ftp', 'ftps', 'mailto', 'news', 'irc', 'irc6', 'ircs', 'gopher', 'nntp', 'feed', 'telnet', 'mms', 'rtsp', 'sms', 'svn', 'tel', 'fax', 'xmpp', 'webcal', 'urn' ];
 	}
 }
 
@@ -99,6 +104,12 @@ if ( ! function_exists( 'wp_strip_all_tags' ) ) {
 if ( ! function_exists( 'sanitize_text_field' ) ) {
 	function sanitize_text_field( $str ) {
 		return trim( preg_replace( '/[\r\n\t ]+/', ' ', wp_strip_all_tags( (string) $str ) ) ?? '' );
+	}
+}
+
+if ( ! function_exists( 'wp_check_invalid_utf8' ) ) {
+	function wp_check_invalid_utf8( $text, $strip = false ) {
+		return mb_check_encoding( (string) $text, 'UTF-8' ) ? (string) $text : '';
 	}
 }
 
@@ -174,6 +185,16 @@ if ( ! function_exists( 'esc_html_e' ) ) {
 
 if ( ! function_exists( 'wp_editor' ) ) {
 	function wp_editor( $content, $editor_id, $settings = [] ) {
+		// The settings core would hand TinyMCE, when a test gives the
+		// stylesheets it would start from: through the filter core runs.
+		if ( isset( $GLOBALS['fk_mce_css'] ) ) {
+			$GLOBALS['fk_mce_init'][ $editor_id ] = apply_filters(
+				empty( $settings['teeny'] ) ? 'tiny_mce_before_init' : 'teeny_mce_before_init',
+				[ 'content_css' => $GLOBALS['fk_mce_css'] ],
+				$editor_id
+			);
+		}
+
 		printf(
 			'<textarea id="%s" name="%s" rows="%d">%s</textarea>',
 			htmlspecialchars( (string) $editor_id, ENT_QUOTES ),
@@ -232,7 +253,7 @@ if ( ! function_exists( 'get_post_meta' ) ) {
 
 if ( ! function_exists( 'get_userdata' ) ) {
 	function get_userdata( $user_id ) {
-		return null;
+		return $GLOBALS['fk_userdata'][ (int) $user_id ] ?? null;
 	}
 }
 
@@ -454,6 +475,29 @@ if ( ! function_exists( 'add_action' ) ) {
 	}
 }
 
+if ( ! function_exists( 'remove_filter' ) ) {
+	function remove_filter( $hook, $callback, $priority = 10 ) {
+		if ( ! isset( $GLOBALS['fk_filters'][ $hook ] ) ) {
+			return false;
+		}
+
+		$GLOBALS['fk_filters'][ $hook ] = array_values(
+			array_filter(
+				$GLOBALS['fk_filters'][ $hook ],
+				static fn( $registered ) => $registered !== $callback
+			)
+		);
+
+		return true;
+	}
+}
+
+if ( ! function_exists( 'get_editor_stylesheets' ) ) {
+	function get_editor_stylesheets() {
+		return $GLOBALS['fk_editor_styles'] ?? [];
+	}
+}
+
 if ( ! function_exists( 'remove_action' ) ) {
 	function remove_action( $hook, $callback, $priority = 10 ) {
 		if ( ! isset( $GLOBALS['fk_actions'][ $hook ] ) ) {
@@ -500,7 +544,15 @@ if ( ! function_exists( 'wp_salt' ) ) {
 	 * how the WordPress test suite itself runs.
 	 */
 	function wp_salt( $scheme = 'auth' ) {
-		return 'fk-test-salt-' . $scheme;
+		// Too short for security's Keys on purpose, so a form signs no
+		// stamp unless a test gives it a salt of its own (fk_salt).
+		return $GLOBALS['fk_salt'] ?? 'fk-test-salt-' . $scheme;
+	}
+}
+
+if ( ! function_exists( 'wp_hash' ) ) {
+	function wp_hash( $data, $scheme = 'auth', $algo = 'md5' ) {
+		return hash_hmac( $algo, (string) $data, wp_salt( $scheme ) );
 	}
 }
 
@@ -632,25 +684,6 @@ if ( ! function_exists( 'wp_get_global_settings' ) ) {
 	}
 }
 
-if ( ! function_exists( 'wp_get_nav_menus' ) ) {
-	/**
-	 * The site's navigation menus.
-	 *
-	 * No return type, because core has none: it returns
-	 * apply_filters( 'wp_get_nav_menus', get_terms( ... ) ), so a plugin can
-	 * make it return anything, and get_terms() itself returns a WP_Error for
-	 * a taxonomy that is not registered. A stub that promises an array cannot
-	 * exercise the guard that exists for exactly that.
-	 *
-	 * @param array $args Unused.
-	 *
-	 * @return mixed
-	 */
-	function wp_get_nav_menus( array $args = [] ) {
-		return $GLOBALS['fk_nav_menus'] ?? [];
-	}
-}
-
 if ( ! function_exists( 'sanitize_html_class' ) ) {
 	/**
 	 * Copied from core: the value is printed into a class attribute.
@@ -757,8 +790,8 @@ if ( ! function_exists( 'get_taxonomies' ) ) {
 
 if ( ! function_exists( 'get_pages' ) ) {
 	/**
-	 * No return type, as with wp_get_nav_menus(): core's returns false as
-	 * well as an array, and the guard for that has to be reachable.
+	 * No return type: core's returns false as well as an array, and the
+	 * guard for that has to be reachable.
 	 *
 	 * @param array $args Unused.
 	 *
@@ -810,3 +843,132 @@ if ( ! class_exists( 'SugarCommerce\Money\Currencies' ) ) {
  * reason as the currencies: classes, not functions.
  */
 require_once __DIR__ . '/stubs/Rest.php';
+
+/*
+ * WP 7.1's icon registry, holding core's collection as core registers it on
+ * init: a copy of wp-includes/images/icon-library in tests/fixtures. Core
+ * puts each icon through kses, which drops the `fill` from the <svg>; the
+ * copy loses it here too, so the set is tested against what core hands out.
+ */
+if ( ! class_exists( 'WP_Icons_Registry' ) ) {
+	require_once __DIR__ . '/stubs/IconsRegistry.php';
+}
+
+/*
+ * A template part, recorded and drawn as its name, so a test can see which
+ * part was asked for and what it was given.
+ */
+if ( ! function_exists( 'get_template_part' ) ) {
+	function get_template_part( $slug, $name = null, $args = [] ) {
+		$GLOBALS['fk_template_parts'][] = [ $slug, $name, $args ];
+
+		echo '<part ' . $slug . ( null === $name ? '' : '-' . $name ) . '>';
+
+		return true;
+	}
+}
+
+/**
+ * Core's wp_parse_url() (wp-includes/http.php): parse_url(), which on
+ * PHP 8.3 needs none of core's old workarounds.
+ */
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	function wp_parse_url( $url, $component = -1 ) {
+		return parse_url( $url, $component ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- The stub of the function that wraps it.
+	}
+}
+
+/*
+ * Core's list parsers, as WordPress 7.2 has them (wp-includes/functions.php):
+ * commas or spaces between, non-scalar entries dropped, each id once. Keys
+ * are kept, as core keeps them.
+ */
+if ( ! function_exists( 'wp_parse_list' ) ) {
+	function wp_parse_list( $input_list ): array {
+		if ( is_int( $input_list ) ) {
+			$input_list = array( (string) $input_list );
+		} elseif ( ! is_array( $input_list ) ) {
+			$parsed_list = preg_split( '/[\s,]+/', $input_list, -1, PREG_SPLIT_NO_EMPTY );
+			return is_array( $parsed_list ) ? $parsed_list : array();
+		}
+
+		return array_filter( $input_list, 'is_scalar' );
+	}
+}
+
+if ( ! function_exists( 'wp_parse_id_list' ) ) {
+	function wp_parse_id_list( $input_list ): array {
+		return array_unique( array_map( 'absint', wp_parse_list( $input_list ) ) );
+	}
+}
+
+/*
+ * Core's admin notice, giving the markup WordPress 7.2 gives: its tag
+ * processor adds the id and any attributes in name order ahead of the class,
+ * and the classes in the order asked for. Checked against core's own output.
+ * Both filters run, as core runs them.
+ */
+if ( ! function_exists( 'wp_get_admin_notice' ) ) {
+	function wp_get_admin_notice( $message, $args = array() ) {
+		$args = array_merge(
+			array(
+				'type'               => '',
+				'dismissible'        => false,
+				'id'                 => '',
+				'additional_classes' => array(),
+				'attributes'         => array(),
+				'paragraph_wrap'     => true,
+			),
+			(array) $args
+		);
+		$args = apply_filters( 'wp_admin_notice_args', $args, $message );
+
+		$classes    = array( 'notice' );
+		$attributes = array();
+
+		if ( is_string( $args['id'] ) && '' !== trim( $args['id'] ) ) {
+			$attributes['id'] = trim( $args['id'] );
+		}
+
+		if ( is_string( $args['type'] ) && '' !== trim( $args['type'] ) ) {
+			$classes[] = 'notice-' . trim( $args['type'] );
+		}
+
+		if ( true === $args['dismissible'] ) {
+			$classes[] = 'is-dismissible';
+		}
+
+		if ( is_array( $args['additional_classes'] ) ) {
+			foreach ( $args['additional_classes'] as $class_name ) {
+				$classes[] = $class_name;
+			}
+		}
+
+		if ( is_array( $args['attributes'] ) ) {
+			foreach ( $args['attributes'] as $name => $value ) {
+				if ( is_int( $name ) ) {
+					$attributes[ $value ] = true;
+				} elseif ( true === $value ) {
+					$attributes[ $name ] = true;
+				} elseif ( false !== $value ) {
+					$attributes[ $name ] = trim( (string) $value );
+				}
+			}
+		}
+
+		// The tag processor writes the attributes it adds in name order,
+		// ahead of the class it started with.
+		ksort( $attributes );
+
+		$markup = '<div';
+
+		foreach ( $attributes as $name => $value ) {
+			$markup .= true === $value ? ' ' . $name : ' ' . $name . '="' . esc_attr( $value ) . '"';
+		}
+
+		$wrap    = false !== $args['paragraph_wrap'];
+		$markup .= ' class="' . implode( ' ', array_unique( $classes ) ) . '">' . ( $wrap ? '<p>' : '' ) . $message . ( $wrap ? '</p>' : '' ) . '</div>';
+
+		return apply_filters( 'wp_admin_notice_markup', $markup, $message, $args );
+	}
+}

@@ -30,10 +30,22 @@ final class Currencies {
 	 * @var array<string, array{name: string, symbol: string}>
 	 */
 	private const CURRENCIES = [
-		'eur' => [ 'name' => 'Euro', 'symbol' => '€' ],
-		'gbp' => [ 'name' => 'British Pound', 'symbol' => '£' ],
-		'jpy' => [ 'name' => 'Japanese Yen', 'symbol' => '¥' ],
-		'usd' => [ 'name' => 'US Dollar', 'symbol' => '$' ],
+		'eur' => [
+			'name' => 'Euro',
+			'symbol' => '€',
+		],
+		'gbp' => [
+			'name' => 'British Pound',
+			'symbol' => '£',
+		],
+		'jpy' => [
+			'name' => 'Japanese Yen',
+			'symbol' => '¥',
+		],
+		'usd' => [
+			'name' => 'US Dollar',
+			'symbol' => '$',
+		],
 	];
 
 	/**
